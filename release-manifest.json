@@ -1,34 +1,35 @@
 {
     "schemaVersion":  2,
-    "releaseVersion":  "Auralis v1.29",
-    "publishedAt":  "2026-11-06T03:04:07.6098588Z",
+    "releaseVersion":  "Auralis v1.30",
+    "publishedAt":  "2026-11-18T03:26:25.5530267Z",
     "changelog":  [
-                      "RG Seedance 2.0、2.5 切换至 YK 通道，保留已有模型选择，支持图片、视频和音频参考；提供 720p、1080p，2.5 支持视频编辑和延长。",
-                      "Kimi 升级为 kimi-k3-1-pro，旧设置自动迁移；适配采样、输出额度及工具参数，已验证主控与节点编辑。"
+                      "公司模型新增 Claude Fable 5.2，GPT-6.1 Sol 升级为 GPT-6.2 Sol。已有项目选择 Sol 的会自动迁移。",
+                      "主控只看本轮选中或 @ 的素材，连线只补充相邻节点的信息。图片使用预览，视频保留参考帧，超过单轮上限时保留草稿并提示分批。",
+                      "长对话在原会话中整理历史，保留当前指令和已执行操作，减少重复发送。"
                   ],
     "components":  [
                        {
                            "id":  "html",
-                           "version":  "Auralis v1.29",
+                           "version":  "Auralis v1.30",
                            "url":  "Auralis.html",
-                           "size":  1909347,
-                           "sha256":  "99317031d64e94dc960893bd809a5ace303cd3d7b2617672644c1db95c0432a6",
+                           "size":  1912171,
+                           "sha256":  "5ce8d5162c8c34241b15afcce9359842f22dc23194a6851615ee6bb793e5224b",
                            "format":  "file"
                        },
                        {
                            "id":  "runtime",
-                           "version":  "Auralis v1.29",
+                           "version":  "Auralis v1.30",
                            "url":  "auralis-runtime-windows-x64.zip",
-                           "size":  33655719,
-                           "sha256":  "883f896662aca0ad2f4bac5d925f8dcfa60460d6286168f50847fa30da991e09",
+                           "size":  33659464,
+                           "sha256":  "37702bfb20deea694ea52647702ef88e76a74cc8548065a17c8e3f1997274996",
                            "format":  "zip"
                        },
                        {
                            "id":  "controller-packs",
-                           "version":  "Auralis v1.29",
+                           "version":  "Auralis v1.30",
                            "url":  "auralis-controller-packs.zip",
                            "size":  25094,
-                           "sha256":  "454e3e942df67e065c300c7dbc4d5068614fd21e5f4543bd2710391ac5df6389",
+                           "sha256":  "6f3f15e2176b1929c5db3482308dc3f54716f4b19a8894230b913be71730e086",
                            "format":  "zip"
                        },
                        {
@@ -36,7 +37,7 @@
                            "version":  "1.18.1",
                            "url":  "Auralis Launcher.exe",
                            "size":  125440,
-                           "sha256":  "fe00816d58be3dca704bdd61ba735cdea0afe9d9c3afea9b0ad6e3daffba5745",
+                           "sha256":  "cf9f3993af0ebf0028377635984158a7d5cd27127ac4b5f3a71dbc2ba161f1f0",
                            "format":  "file"
                        }
                    ]

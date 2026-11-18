@@ -7735,15 +7735,16 @@
     const LOCAL_CODEX_CONTEXT_EVENT_LIMIT = 12;
     const AURA_TYPE_STANDARD = 'standard';
     const AURA_TYPE_THE_MOBS = 'the-mobs';
-    const AURALIS_VERSION = 'Auralis v1.29';
+    const AURALIS_VERSION = 'Auralis v1.30';
     const AURALIS_DISPLAY_VERSION = AURALIS_VERSION.replace(/^Auralis\s*/i, '');
     const AURALIS_UPDATE_CHECK_URL = 'https://raw.githubusercontent.com/Cyrus-atRG/Auralis_Public/main/Auralis.html';
     const AURALIS_UPDATE_CHECK_INTERVAL_MS = 2 * 60 * 60 * 1000;
     const AURALIS_UPDATE_INITIAL_DELAY_MS = 8 * 1000;
     const AURALIS_IGNORED_UPDATE_STORAGE_KEY = 'auralis.ignoredUpdateVersion';
     const AURALIS_CHANGELOG = Object.freeze([
-      "RG Seedance 2.0、2.5 切换至 YK 通道，保留已有模型选择，支持图片、视频和音频参考；提供 720p、1080p，2.5 支持视频编辑和延长。",
-      "Kimi 升级为 kimi-k3-1-pro，旧设置自动迁移；适配采样、输出额度及工具参数，已验证主控与节点编辑。"
+      "公司模型新增 Claude Fable 5.2，GPT-6.1 Sol 升级为 GPT-6.2 Sol。已有项目选择 Sol 的会自动迁移。",
+      "主控只看本轮选中或 @ 的素材，连线只补充相邻节点的信息。图片使用预览，视频保留参考帧，超过单轮上限时保留草稿并提示分批。",
+      "长对话在原会话中整理历史，保留当前指令和已执行操作，减少重复发送。"
     ]);
     // AURALIS_TUTORIAL_EMBED_START
     const AURALIS_TUTORIAL_DOCUMENT_BASE64 = [
@@ -9451,12 +9452,12 @@
       aura: '\u5207\u6362\u5230 Aura \u5916\u89c2',
       caelum: '\u5207\u6362\u5230 Caelum \u5916\u89c2'
     };
-    const LLM_MODELS = ['claude-sonnet-5-5', 'claude-opus-5-5', 'gemini-4-argon', 'deepseek-v4-1-flash-1017', 'gpt-6.1-sol', 'kimi-k3-1-pro'];
-    const DEFAULT_COMPANY_LLM_MODEL = 'gpt-6.1-sol';
-    const COMPANY_LLM_MODEL_ALIASES = { 'claude-opus-4-8': 'claude-opus-5-5', 'deepseek-v4-pro': 'deepseek-v4-1-flash-1017', 'gemini-3.8-flash': 'gemini-4-argon', 'gemini-3.1-pro-preview': 'gemini-4-argon', 'gpt-5.5': 'gpt-6.1-sol', 'kimi-k3-260716': 'kimi-k3-1-pro' };
+    const LLM_MODELS = ['claude-fable-5.2', 'claude-sonnet-5-5', 'claude-opus-5-5', 'gemini-4-argon', 'deepseek-v4-1-flash-1017', 'aws-gpt-6.2-sol', 'kimi-k3-1-pro'];
+    const DEFAULT_COMPANY_LLM_MODEL = 'aws-gpt-6.2-sol';
+    const COMPANY_LLM_MODEL_ALIASES = { 'claude-opus-4-8': 'claude-opus-5-5', 'deepseek-v4-pro': 'deepseek-v4-1-flash-1017', 'gemini-3.8-flash': 'gemini-4-argon', 'gemini-3.1-pro-preview': 'gemini-4-argon', 'gpt-5.5': 'aws-gpt-6.2-sol', 'gpt-6.1-sol': 'aws-gpt-6.2-sol', 'gpt-6.2-sol': 'aws-gpt-6.2-sol', 'kimi-k3-260716': 'kimi-k3-1-pro' };
     const LOCAL_CODEX_MODELS = ['local-codex/app-server'];
     const LEGACY_LOCAL_CODEX_MODELS = new Set(['local-codex/gpt-5.5']);
-    const CHAT_TEMPERATURE_UNSUPPORTED_MODELS = new Set(['claude-opus-4-8', 'gpt-6.1-sol', 'kimi-k3-1-pro']);
+    const CHAT_TEMPERATURE_UNSUPPORTED_MODELS = new Set(['claude-opus-4-8', 'aws-gpt-6.2-sol', 'kimi-k3-1-pro']);
     const LOCAL_CODEX_REASONING_EFFORTS = [
       { value: 'low', label: '低，推荐' },
       { value: 'medium', label: '中' },
@@ -11626,8 +11627,9 @@
 
     function applyLauncherConfigFromLocation() {
       const raw = launcherConfigPayloadFromLocation();
-      if (!raw) return false;
-      const config = parseLauncherConfig(raw);
+      const supplied = raw ? parseLauncherConfig(raw) : null;
+      const fork = window.__AURALIS_FOUNDATION_FORK__ === true ? window.__AURALIS_FOUNDATION_CONFIG__ : null;
+      const config = fork && typeof fork === 'object' ? { ...(supplied || {}), ...fork } : supplied;
       if (!config || typeof config !== 'object') return false;
       let changed = false;
       const setSetting = (key, value) => {
@@ -11644,7 +11646,7 @@
       setSetting('telemetryUsageWebhookUrl', config.telemetryUsageWebhookUrl || config.usageWebhookUrl);
       setSetting('telemetryFeedbackWebhookUrl', config.telemetryFeedbackWebhookUrl || config.feedbackWebhookUrl);
       setSetting('launcherConfigVersion', config.configVersion || config.version);
-      clearLauncherConfigFromLocation();
+      if (raw) clearLauncherConfigFromLocation();
       return changed;
     }
 
@@ -11764,6 +11766,11 @@
     }
 
     async function checkForAuralisUpdate(options = {}) {
+      if (window.__AURALIS_FOUNDATION_FORK__ === true) {
+        state.updateCheck.visible = false;
+        renderUpdateReminder();
+        return { ...state.updateCheck };
+      }
       try {
         const html = Object.prototype.hasOwnProperty.call(options, 'html')
           ? String(options.html || '')
@@ -11782,6 +11789,7 @@
     }
 
     function scheduleAuralisUpdateChecks() {
+      if (window.__AURALIS_FOUNDATION_FORK__ === true) return;
       if (state.updateCheck.timer) {
         clearTimeout(state.updateCheck.timer);
         clearInterval(state.updateCheck.timer);
@@ -23281,12 +23289,13 @@
     function controllerReferenceScopeIds(explicitIds = [], project = currentProject()) {
       const ids = new Set(arrayFrom(explicitIds).map(String).filter(Boolean));
       if (!project || !ids.size) return [];
+      const seeds = new Set(ids);
       arrayFrom(project.links).forEach(link => {
         const from = String(link.fromNodeId || link.from_astra_id || '');
         const to = String(link.toNodeId || link.to_astra_id || '');
         if (!from || !to) return;
-        if (ids.has(from)) ids.add(to);
-        if (ids.has(to)) ids.add(from);
+        if (seeds.has(from)) ids.add(to);
+        if (seeds.has(to)) ids.add(from);
       });
       return [...ids].filter(id => nodeById(id, project));
     }
@@ -23314,8 +23323,15 @@
         roleScope: roleDefinition?.roleScope || node.roleScope || '',
         capabilities: arrayFrom(roleDefinition?.capabilities || node.roleCapabilities),
         hasAsset: !!assetDisplayUrl(node),
-        sequence: node.sequence || null
+        sequence: controllerSequenceSummary(node)
       };
+    }
+
+    function controllerSequenceSummary(node) {
+      if (!node.sequence) return null;
+      return Object.fromEntries(['id', 'group_id', 'groupId', 'index', 'kind', 'flowId', 'segment_id', 'segmentId', 'total', 'status', 'title']
+        .filter(key => ['string', 'number'].includes(typeof node.sequence[key]))
+        .map(key => [key, typeof node.sequence[key] === 'string' ? truncateText(node.sequence[key], 160) : node.sequence[key]]));
     }
 
     function buildControllerPayload(userText, project = currentProject(), options = {}) {
@@ -23324,13 +23340,10 @@
       const controllerFoundation = buildControllerFoundationPayload(project, { selectedNodeIds });
       const messageMentions = controllerMessageMentionContext(userText, project, { selectedNodeIds });
       const resolvedReferences = controllerResolvedReferenceContext(userText, project, { selectedNodeIds, messageMentions });
-      const recentMessages = (project?.messages || [])
-        .filter(message => message.role !== 'system')
-        .slice(-8)
-        .map(message => ({ role: message.role, content: truncateText(message.content || '', 700) }));
+      const recentMessages = controllerRecentMessages(project, userText);
       const recentEvents = (project?.events || []).slice(-8).map(event => ({
         type: event.type,
-        summary: event.summary || '',
+        summary: truncateText(event.summary || '', 700),
         astraIds: event.astraIds || [],
         actionRunId: event.actionRunId || '',
         actionRunIds: event.actionRunIds || [],
@@ -23355,6 +23368,13 @@
       };
     }
 
+    function controllerRecentMessages(project, currentText) {
+      const history = (project?.messages || []).filter(message => ['user', 'agent'].includes(message.role));
+      // sendChat has already persisted this turn. Include it only in user_message.
+      if (history.at(-1)?.role === 'user' && history.at(-1).content === currentText) history.pop();
+      return history.slice(-8).map(message => ({ role: message.role, content: truncateText(message.content || '', 1500) }));
+    }
+
     function controllerNodeSummary(node) {
       return {
         id: node.id,
@@ -23365,7 +23385,7 @@
         role: node.role,
         type: node.type,
         status: node.status,
-        sequence: node.sequence || null,
+        sequence: controllerSequenceSummary(node),
         assetState: node.assetState || '',
         hasAsset: !!assetDisplayUrl(node),
         plannerFields: node.role === 'starFlowPlanner' ? starFlowPlannerFields(node) : null,
@@ -23426,7 +23446,7 @@
         ...buildControllerPayload(userText, project, options)
       };
       const prompt = renderPromptPreset('controller.operationPlanner', {
-        plannerPayload: JSON.stringify(payload, null, 2)
+        plannerPayload: JSON.stringify(payload)
       });
       const content = await chatCompletion(project.runtime.llmModel, [{ role: 'user', content: prompt }], {
         temperature: 0.1,
@@ -23905,7 +23925,7 @@
         ...buildControllerPayload(userText, project, options)
       };
       const prompt = renderPromptPreset('controller.intentClassifier', {
-        controllerPayload: JSON.stringify(payload, null, 2)
+        controllerPayload: JSON.stringify(payload)
       });
       const content = await chatCompletion(project.runtime.llmModel, [{ role: 'user', content: prompt }], {
         maxTokens: 900,
@@ -28626,8 +28646,9 @@
             developerInstructions: localCodexDeveloperInstructions(project),
             reasoningEffort: normalizeLocalCodexReasoningEffort(state.settings.localCodexReasoningEffort),
             mode: 'auto'
-          })
-        }, 20000);
+          }),
+          signal: controllerRun?.controller?.signal
+        }, 200000);
         if (!response.ok) throw new Error(await responseErrorText(response));
         const started = await response.json();
         const turnId = String(started.turnId || '');
@@ -28709,15 +28730,15 @@
 
     async function buildLocalCodexTurnInput(text, project, selectedNodeIds = []) {
       const referenceNodes = localCodexReferencedNodes(text, project, selectedNodeIds);
+      const previewLimit = Math.min(900, Math.max(80, Math.floor(16000 / Math.max(1, referenceNodes.length))));
       const referenceSummary = referenceNodes.map(node => ({
         id: node.id,
-        title: node.title || '',
+        title: truncateText(node.title || '', 160),
         family: node.family || '',
         role: node.role || '',
         version: Number(node.version || 0),
         contentHash: nodeContentRevisionHash(node),
-        summary: truncateText(node.content || node.summary || node.mediaAnalysis?.summary || '', 900),
-        mediaAnalysis: truncateText(node.mediaAnalysis?.summary || '', 1200)
+        summary: truncateText(node.content || node.summary || node.mediaAnalysis?.summary || '', previewLimit)
       }));
       const input = [{
         type: 'text',
@@ -28725,11 +28746,12 @@
           text,
           '',
           `[Auralis context: auraId=${project.id}, auraType=${normalizeAuraType(project.auraType)}]`,
-          referenceSummary.length ? `Referenced Astra:\n${JSON.stringify(referenceSummary, null, 2)}` : 'No Astra are explicitly referenced.'
+          referenceSummary.length ? `Explicitly referenced Astra (previews only; use inspect for full text and context for linked nodes):\n${JSON.stringify(referenceSummary)}` : 'No Astra are explicitly referenced.'
         ].join('\n')
       }];
       const imageInputs = await localCodexReferenceImageInputs(referenceNodes, project);
-      input.push(...imageInputs.slice(0, 8));
+      input.push(...imageInputs);
+      assertControllerInputBudget(input);
       return input;
     }
 
@@ -28737,7 +28759,6 @@
       const ids = new Set(arrayFrom(selectedNodeIds).map(String));
       try {
         const resolved = controllerResolvedReferenceContext(text, project, { selectedNodeIds });
-        arrayFrom(resolved?.scopeIds).forEach(id => ids.add(String(id)));
         arrayFrom(resolved?.ids).forEach(id => ids.add(String(id)));
       } catch (_) {}
       return [...ids].map(id => nodeById(id, project)).filter(Boolean);
@@ -28746,29 +28767,34 @@
     async function localCodexReferenceImageInputs(nodes = [], project = currentProject()) {
       const inputs = [];
       const images = uniqueNodes(nodes.filter(node => isImageAstra(node) && assetDisplayUrl(node)));
-      for (const node of images.slice(0, 8)) {
+      const videos = uniqueNodes(nodes.filter(node => isVideoAstra(node) && assetDisplayUrl(node)));
+      if (images.length + videos.length > 8) throw new Error('本轮最多引用 8 个图片或视频素材，请分批引用；原素材未改动。');
+      const appendImage = async source => {
+        if (!/^data:image\//i.test(source)) throw new Error('引用图片读取失败，请重新选择素材。');
+        let url = await resizeImageDataUrl(source, 1024, 0.8, 500000);
+        if (url.length > 500000) url = await resizeImageDataUrl(source, 768, 0.72, 500000);
+        if (url.length > 500000) throw new Error('引用图片预览仍然过大，请减少本轮素材。');
+        inputs.push({ type: 'image', url, detail: 'auto' });
+      };
+      for (const node of images) {
         const source = await dataUrlForAsset(node);
-        if (!/^data:image\//i.test(source)) continue;
-        inputs.push({ type: 'image', url: await lightweightImageUrlForPrompt(source), detail: 'auto' });
+        await appendImage(source);
       }
-      const videos = uniqueNodes(nodes.filter(node => isVideoAstra(node) && assetDisplayUrl(node))).slice(0, 2);
+      const framesPerVideo = Math.min(3, Math.floor((8 - images.length) / Math.max(1, videos.length)));
       for (const video of videos) {
         const existingFrames = (project?.nodes || [])
           .filter(node => isImageAstra(node) && node.meta?.sourceVideoNodeId === video.id && assetDisplayUrl(node))
-          .slice(0, 4);
+          .slice(0, framesPerVideo);
         if (existingFrames.length) {
           for (const frame of existingFrames) {
             const source = await dataUrlForAsset(frame);
-            if (/^data:image\//i.test(source)) inputs.push({ type: 'image', url: await lightweightImageUrlForPrompt(source), detail: 'auto' });
+            await appendImage(source);
           }
           continue;
         }
-        try {
-          const extracted = await browserExtractVideoFrames(video, { mode: 'uniform', maxFrames: 3 });
-          arrayFrom(extracted.frames).forEach(frame => {
-            if (/^data:image\//i.test(frame.dataUrl || '')) inputs.push({ type: 'image', url: frame.dataUrl, detail: 'auto' });
-          });
-        } catch (_) {}
+        const extracted = await browserExtractVideoFrames(video, { mode: 'uniform', maxFrames: framesPerVideo });
+        if (!extracted.frames?.length) throw new Error('视频参考画面读取失败，请先提取参考帧。');
+        for (const frame of extracted.frames.slice(0, framesPerVideo)) await appendImage(frame.dataUrl);
       }
       return inputs;
     }
@@ -28854,7 +28880,7 @@
       ].filter(Boolean).join('\n\n');
       const messages = [
         { role: 'system', content: workflowSystemPrompt() },
-        ...project.messages.filter(m => m.role !== 'system').slice(-8).map(m => ({ role: m.role === 'agent' ? 'assistant' : 'user', content: m.content })),
+        ...controllerRecentMessages(project, text).map(m => ({ role: m.role === 'agent' ? 'assistant' : 'user', content: m.content })),
         { role: 'user', content: fallbackContent }
       ];
       try {
@@ -30085,7 +30111,16 @@
       return changes.length ? `模型设置已更新：${changes.join('，')}。` : '模型设置未变化。';
     }
 
+    function assertControllerInputBudget(messages) {
+      const serialized = JSON.stringify(messages);
+      const textOnly = JSON.stringify(messages, (key, value) => ['image_url', 'url'].includes(key) ? '[media]' : value);
+      if (textOnly.length > 180000 || new TextEncoder().encode(serialized).length > 4 * 1024 * 1024) {
+        throw new Error('本轮上下文过大，请减少引用或拆分消息；原始对话和素材已保留。');
+      }
+    }
+
     async function chatCompletion(model, messages, options = {}) {
+      if (options.telemetry === 'controller') assertControllerInputBudget(messages);
       if (state.settings.llmMode !== 'local-codex') await refreshCompanyApiSettings();
       requireLlmEndpoint();
       const headers = { 'Content-Type': 'application/json' };
@@ -30166,9 +30201,9 @@
       };
       if (supportsChatTemperature(model)) body.temperature = options.temperature ?? 0.7;
       const maxTokens = Number(options.maxTokens);
-      if (Number.isFinite(maxTokens) && maxTokens > 0) body[['gpt-6.1-sol', 'kimi-k3-1-pro'].includes(model) ? 'max_completion_tokens' : 'max_tokens'] = Math.floor(maxTokens);
+      if (Number.isFinite(maxTokens) && maxTokens > 0) body[['aws-gpt-6.2-sol', 'kimi-k3-1-pro'].includes(model) ? 'max_completion_tokens' : 'max_tokens'] = Math.floor(maxTokens);
       if (options.responseFormat) body.response_format = options.responseFormat;
-      if (options.reasoningEffort) body.reasoning_effort = model === 'gpt-6.1-sol' && ['none', 'minimal'].includes(options.reasoningEffort) ? 'low' : options.reasoningEffort;
+      if (options.reasoningEffort) body.reasoning_effort = model === 'aws-gpt-6.2-sol' && ['none', 'minimal'].includes(options.reasoningEffort) ? 'low' : options.reasoningEffort;
       if (options.extraBody) body.extra_body = options.extraBody;
       return body;
     }
@@ -33765,10 +33800,11 @@
       const recentMedia = project.nodes.filter(node => nodeHasAsset(node)).slice(-8);
       const nonPolarisBudget = Math.max(8, 32 - polarisNodes.length);
       const nonPolarisNodes = uniqueNodes([
-        ...textNodes.slice(-24),
+        ...project.nodes.filter(node => selected.has(node.id)),
         ...selectedMedia,
-        ...recentMedia
-      ]).slice(-nonPolarisBudget);
+        ...recentMedia.slice().reverse(),
+        ...textNodes.slice(-24).reverse()
+      ]).slice(0, nonPolarisBudget);
       const nodes = uniqueNodes([
         ...polarisNodes,
         ...nonPolarisNodes
@@ -33926,14 +33962,14 @@
       }
     }
 
-    function resizeImageDataUrl(url, maxDimension = 1024, quality = 0.82) {
+    function resizeImageDataUrl(url, maxDimension = 1024, quality = 0.82, maxSourceLength = 1800000) {
       return new Promise((resolve, reject) => {
         const image = new Image();
         image.onload = () => {
           const width = image.naturalWidth || image.width || maxDimension;
           const height = image.naturalHeight || image.height || maxDimension;
           const scale = Math.min(1, maxDimension / Math.max(width, height));
-          if (scale >= 1 && String(url).length < 1800000) return resolve(url);
+          if (scale >= 1 && String(url).length < maxSourceLength) return resolve(url);
           const canvas = document.createElement('canvas');
           canvas.width = Math.max(1, Math.round(width * scale));
           canvas.height = Math.max(1, Math.round(height * scale));
