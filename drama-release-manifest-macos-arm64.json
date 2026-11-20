@@ -1,41 +1,42 @@
 {
-    "schemaVersion":  2,
-    "platform":  "macos-arm64",
-    "releaseVersion":  "1.2.12",
-    "publishedAt":  "2026-11-18T03:26:33.7907366Z",
-    "changelog":  [
-                      "公司主控和接力审查新增 Claude Fable 5.2，GPT-6.1 Sol 升级为 GPT-6.2 Sol。旧的模型设置和审查草稿自动迁移。",
-                      "Claude 主控和接力审查支持原生多轮工具调用与看图。侧栏显示思考、回复和工具进度，追加指令后的最终答复按对话顺序显示。",
-                      "接力审查可在仍有待处理建议时重新运行。项目长期偏好可查看和编辑，切换审查模型也能复用。",
-                      "角色可以先写对白，再按需要绑定固定音色。",
-                      "官方创作指南更新，分镜和视频提示词补充表演意图、触发动作、可见反应，以及打斗动作的衔接和特效时机。",
-                      "长任务保留当前指令，较早的工具记录可按需读回。视频环节优先提供本集资产和片段摘要，选中片段时保留最近一次失败原因。",
-                      "接力审查遇到网关超时、HTML 错误页或流式中断时显示具体原因，方便定位故障。"
-                  ],
-    "components":  [
-                       {
-                           "id":  "html",
-                           "version":  "1.2.12",
-                           "url":  "AuralisDrama.html",
-                           "size":  7646,
-                           "sha256":  "ed5be7eea32625277fb5a77c8c4d4346ef0c7fe456b6087f7131c82661dcd3f6",
-                           "format":  "file"
-                       },
-                       {
-                           "id":  "runtime",
-                           "version":  "1.2.12",
-                           "url":  "auralis-drama-runtime-macos-arm64.zip",
-                           "size":  860994,
-                           "sha256":  "f9c448ac2bc11612ecb599591577f8518a0b40f9351e1291c915c9b7a1e1cf43",
-                           "format":  "zip"
-                       },
-                       {
-                           "id":  "controller-packs",
-                           "version":  "1.2.12",
-                           "url":  "auralis-controller-packs-macos-arm64.zip",
-                           "size":  28190,
-                           "sha256":  "2ef3c035300ba5620d8966173d67d53b1eca160553df3166b7152443f95c628a",
-                           "format":  "zip"
-                       }
-                   ]
+  "schemaVersion": 2,
+  "platform": "macos-arm64",
+  "releaseVersion": "1.2.13",
+  "publishedAt": "2026-11-20T07:48:45.6944761Z",
+  "changelog": [
+    "五个制作阶段按当前任务提供资料。公共资产先列名字，需要时可按名看图、视频抽帧和已有的画面概要。历史提示词按需读取。",
+    "设定、梗概和文字分镜支持按段交稿。正文保存后可凭版本 ID 读回。角色或道具重名时先存正文，再单独补选有歧义的引用。",
+    "资产草稿和视频片段可按名称成批提交。视频卡支持原位改稿、合并连续镜头并接续前后片段，交稿回执显示已覆盖的镜号和下一段分镜。",
+    "长任务在上下文压缩后保留本轮要求、补充指令和交稿进度。Claude 流式连接中断时，也能从已保存的位置继续。",
+    "分镜和视频片段可制作静态或动态白模，预演人物站位、遮挡、走位和运镜。白模可按版本修改、采用并引用，单场景已取消物体数上限。",
+    "分集可上传和替换终版成片，支持工作台分集与播出集号映射。资产和视频阶段可按画面描述或时间点，从成片取回截图或无声片段作参考。",
+    "切换主控时，侧栏显示实际带入的历史消息数。手机端展开 Agent 面板后可以滚动查看进度和输入框。",
+    "打开素材预览时按需加载视频生成代码，缩小图片和视频查看器的首次加载体积。"
+  ],
+  "components": [
+    {
+      "id": "html",
+      "version": "1.2.13",
+      "url": "AuralisDrama.html",
+      "size": 8096,
+      "sha256": "bcca3e223b8a2e8213143faa65b748aa290fb9e64a32c0714509fc60629fe41c",
+      "format": "file"
+    },
+    {
+      "id": "runtime",
+      "version": "1.2.13",
+      "url": "auralis-drama-runtime-macos-arm64.zip",
+      "size": 912775,
+      "sha256": "8c39c404cd8730739fe48001924f2e0cb5e3657ba3498feb7a89d5c99f9709b3",
+      "format": "zip"
+    },
+    {
+      "id": "controller-packs",
+      "version": "1.2.13",
+      "url": "auralis-controller-packs-macos-arm64.zip",
+      "size": 28190,
+      "sha256": "2ef3c035300ba5620d8966173d67d53b1eca160553df3166b7152443f95c628a",
+      "format": "zip"
+    }
+  ]
 }
