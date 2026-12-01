@@ -1,36 +1,35 @@
 {
     "schemaVersion":  2,
     "platform":  "macos-arm64",
-    "releaseVersion":  "Auralis v1.30",
-    "publishedAt":  "2026-11-18T03:26:32.9271950Z",
+    "releaseVersion":  "Auralis v1.31",
+    "publishedAt":  "2026-12-01T04:06:22.4582294Z",
     "changelog":  [
-                      "公司模型新增 Claude Fable 5.2，GPT-6.1 Sol 升级为 GPT-6.2 Sol。已有项目选择 Sol 的会自动迁移。",
-                      "主控只看本轮选中或 @ 的素材，连线只补充相邻节点的信息。图片使用预览，视频保留参考帧，超过单轮上限时保留草稿并提示分批。",
-                      "长对话在原会话中整理历史，保留当前指令和已执行操作，减少重复发送。"
+                      "WaveSpeed 模型统一使用共享设置里的多媒体 Token。使用自己的 Token 提交后，可在 AIGC 平台按个人账号核对任务和费用。",
+                      "图片、视频和视频超清任务可凭已保存的 AIGC 任务 ID 继续查询。提交结果不明时，画布会提示先到平台核对，避免重复生成。"
                   ],
     "components":  [
                        {
                            "id":  "html",
-                           "version":  "Auralis v1.30",
+                           "version":  "Auralis v1.31",
                            "url":  "Auralis.html",
-                           "size":  1912171,
-                           "sha256":  "5ce8d5162c8c34241b15afcce9359842f22dc23194a6851615ee6bb793e5224b",
+                           "size":  1905538,
+                           "sha256":  "a94438966b94ca2c2c9d386df4e8f247429e6a7ecbd27d63a03ffca2cab0658b",
                            "format":  "file"
                        },
                        {
                            "id":  "runtime",
-                           "version":  "Auralis v1.30",
+                           "version":  "Auralis v1.31",
                            "url":  "auralis-runtime-macos-arm64.zip",
-                           "size":  38874898,
-                           "sha256":  "4ded23feb60b433f9c61006c0130a354c1453f3ba7f7800b359e8516dae87ed4",
+                           "size":  38874339,
+                           "sha256":  "2b3115a01eb557f4a68e95b7f45b72afebca33340574d23c47cbce326dd79321",
                            "format":  "zip"
                        },
                        {
                            "id":  "controller-packs",
-                           "version":  "Auralis v1.30",
+                           "version":  "Auralis v1.31",
                            "url":  "auralis-controller-packs-macos-arm64.zip",
                            "size":  28190,
-                           "sha256":  "2ef3c035300ba5620d8966173d67d53b1eca160553df3166b7152443f95c628a",
+                           "sha256":  "7bf70d0861a3a36e6d997b4f10674c884a416ce90183ad7f137a3080845c341d",
                            "format":  "zip"
                        },
                        {
@@ -38,7 +37,7 @@
                            "version":  "1.19.1",
                            "url":  "auralis-launcher-macos-arm64.zip",
                            "size":  38898871,
-                           "sha256":  "a9c9fe6d689185bc10b5188a66c59dd0cbfbeeef29607e65773697fa81c80c0c",
+                           "sha256":  "6f80ac578d0d0f55d4b831d67cedd691d9afcebd8267cb20b7876a23502d4210",
                            "format":  "zip",
                            "executableSize":  176,
                            "executableSha256":  "359d8c2c004d7ceaa794a7df74c8fe1db60cd8b712f533e8df9ce7d979aa4da4",

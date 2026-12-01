@@ -1,41 +1,35 @@
 {
-  "schemaVersion": 2,
-  "releaseVersion": "1.2.13",
-  "publishedAt": "2026-11-20T07:48:42.6842733Z",
-  "changelog": [
-    "五个制作阶段按当前任务提供资料。公共资产先列名字，需要时可按名看图、视频抽帧和已有的画面概要。历史提示词按需读取。",
-    "设定、梗概和文字分镜支持按段交稿。正文保存后可凭版本 ID 读回。角色或道具重名时先存正文，再单独补选有歧义的引用。",
-    "资产草稿和视频片段可按名称成批提交。视频卡支持原位改稿、合并连续镜头并接续前后片段，交稿回执显示已覆盖的镜号和下一段分镜。",
-    "长任务在上下文压缩后保留本轮要求、补充指令和交稿进度。Claude 流式连接中断时，也能从已保存的位置继续。",
-    "分镜和视频片段可制作静态或动态白模，预演人物站位、遮挡、走位和运镜。白模可按版本修改、采用并引用，单场景已取消物体数上限。",
-    "分集可上传和替换终版成片，支持工作台分集与播出集号映射。资产和视频阶段可按画面描述或时间点，从成片取回截图或无声片段作参考。",
-    "切换主控时，侧栏显示实际带入的历史消息数。手机端展开 Agent 面板后可以滚动查看进度和输入框。",
-    "打开素材预览时按需加载视频生成代码，缩小图片和视频查看器的首次加载体积。"
-  ],
-  "components": [
-    {
-      "id": "html",
-      "version": "1.2.13",
-      "url": "AuralisDrama.html",
-      "size": 8096,
-      "sha256": "bcca3e223b8a2e8213143faa65b748aa290fb9e64a32c0714509fc60629fe41c",
-      "format": "file"
-    },
-    {
-      "id": "runtime",
-      "version": "1.2.13",
-      "url": "auralis-drama-runtime-windows-x64.zip",
-      "size": 34514272,
-      "sha256": "1ba4976627b97eefd9a333656004540fa31d3e05e429da8ec634448ea89fdf2d",
-      "format": "zip"
-    },
-    {
-      "id": "controller-packs",
-      "version": "1.2.13",
-      "url": "auralis-drama-controller-packs.zip",
-      "size": 25094,
-      "sha256": "6f3f15e2176b1929c5db3482308dc3f54716f4b19a8894230b913be71730e086",
-      "format": "zip"
-    }
-  ]
+    "schemaVersion":  2,
+    "releaseVersion":  "1.2.14",
+    "publishedAt":  "2026-12-01T04:06:20.1992911Z",
+    "changelog":  [
+                      "WaveSpeed 模型统一使用共享设置里的多媒体 Token。使用自己的 Token 提交后，可在 AIGC 平台按个人账号核对任务和费用。",
+                      "资产和片段生成共用同一套凭据，本地参考素材通过多媒体平台上传。升级前已经直连提交的任务仍可用原 WaveSpeed Key 查询。"
+                  ],
+    "components":  [
+                       {
+                           "id":  "html",
+                           "version":  "1.2.14",
+                           "url":  "AuralisDrama.html",
+                           "size":  7120,
+                           "sha256":  "86917f50b70f7b7a0ceaa599b443eb33af72f1436b048aa2088c1aea9b782731",
+                           "format":  "file"
+                       },
+                       {
+                           "id":  "runtime",
+                           "version":  "1.2.14",
+                           "url":  "auralis-drama-runtime-windows-x64.zip",
+                           "size":  34511284,
+                           "sha256":  "05d6f3ae8d4c6938d4a8f5942f86407d7fbb0dfe5eda4833dc2b0ac6eeb4ba7f",
+                           "format":  "zip"
+                       },
+                       {
+                           "id":  "controller-packs",
+                           "version":  "1.2.14",
+                           "url":  "auralis-drama-controller-packs.zip",
+                           "size":  25094,
+                           "sha256":  "d04ff3c490f44d789e189ae8773a35507851d42b3fd6464b97f0f5eff92b2095",
+                           "format":  "zip"
+                       }
+                   ]
 }

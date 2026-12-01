@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Auralis · 短剧工作台</title>
     <link rel="stylesheet" href="/style.css" />
-  <script>const AURALIS_VERSION = '1.2.13'; const AURALIS_CHANGELOG = Object.freeze(["五个制作阶段按当前任务提供资料。公共资产先列名字，需要时可按名看图、视频抽帧和已有的画面概要。历史提示词按需读取。","设定、梗概和文字分镜支持按段交稿。正文保存后可凭版本 ID 读回。角色或道具重名时先存正文，再单独补选有歧义的引用。","资产草稿和视频片段可按名称成批提交。视频卡支持原位改稿、合并连续镜头并接续前后片段，交稿回执显示已覆盖的镜号和下一段分镜。","长任务在上下文压缩后保留本轮要求、补充指令和交稿进度。Claude 流式连接中断时，也能从已保存的位置继续。","分镜和视频片段可制作静态或动态白模，预演人物站位、遮挡、走位和运镜。白模可按版本修改、采用并引用，单场景已取消物体数上限。","分集可上传和替换终版成片，支持工作台分集与播出集号映射。资产和视频阶段可按画面描述或时间点，从成片取回截图或无声片段作参考。","切换主控时，侧栏显示实际带入的历史消息数。手机端展开 Agent 面板后可以滚动查看进度和输入框。","打开素材预览时按需加载视频生成代码，缩小图片和视频查看器的首次加载体积。"]);</script></head>
+  <script>const AURALIS_VERSION = '1.2.14'; const AURALIS_CHANGELOG = Object.freeze(["WaveSpeed 模型统一使用共享设置里的多媒体 Token。使用自己的 Token 提交后，可在 AIGC 平台按个人账号核对任务和费用。","资产和片段生成共用同一套凭据，本地参考素材通过多媒体平台上传。升级前已经直连提交的任务仍可用原 WaveSpeed Key 查询。"]);</script></head>
   <body>
     <aside id="rail">
       <a class="brand" href="/" aria-label="工作台首页"

@@ -1,35 +1,34 @@
 {
     "schemaVersion":  2,
-    "releaseVersion":  "Auralis v1.30",
-    "publishedAt":  "2026-11-18T03:26:25.5530267Z",
+    "releaseVersion":  "Auralis v1.31",
+    "publishedAt":  "2026-12-01T04:06:15.2252704Z",
     "changelog":  [
-                      "公司模型新增 Claude Fable 5.2，GPT-6.1 Sol 升级为 GPT-6.2 Sol。已有项目选择 Sol 的会自动迁移。",
-                      "主控只看本轮选中或 @ 的素材，连线只补充相邻节点的信息。图片使用预览，视频保留参考帧，超过单轮上限时保留草稿并提示分批。",
-                      "长对话在原会话中整理历史，保留当前指令和已执行操作，减少重复发送。"
+                      "WaveSpeed 模型统一使用共享设置里的多媒体 Token。使用自己的 Token 提交后，可在 AIGC 平台按个人账号核对任务和费用。",
+                      "图片、视频和视频超清任务可凭已保存的 AIGC 任务 ID 继续查询。提交结果不明时，画布会提示先到平台核对，避免重复生成。"
                   ],
     "components":  [
                        {
                            "id":  "html",
-                           "version":  "Auralis v1.30",
+                           "version":  "Auralis v1.31",
                            "url":  "Auralis.html",
-                           "size":  1912171,
-                           "sha256":  "5ce8d5162c8c34241b15afcce9359842f22dc23194a6851615ee6bb793e5224b",
+                           "size":  1905538,
+                           "sha256":  "a94438966b94ca2c2c9d386df4e8f247429e6a7ecbd27d63a03ffca2cab0658b",
                            "format":  "file"
                        },
                        {
                            "id":  "runtime",
-                           "version":  "Auralis v1.30",
+                           "version":  "Auralis v1.31",
                            "url":  "auralis-runtime-windows-x64.zip",
-                           "size":  33659464,
-                           "sha256":  "37702bfb20deea694ea52647702ef88e76a74cc8548065a17c8e3f1997274996",
+                           "size":  33658892,
+                           "sha256":  "154086111a1639147e8a93997decf9cacb3c00bd4bae5755ea2415879f4d0a1e",
                            "format":  "zip"
                        },
                        {
                            "id":  "controller-packs",
-                           "version":  "Auralis v1.30",
+                           "version":  "Auralis v1.31",
                            "url":  "auralis-controller-packs.zip",
                            "size":  25094,
-                           "sha256":  "6f3f15e2176b1929c5db3482308dc3f54716f4b19a8894230b913be71730e086",
+                           "sha256":  "d04ff3c490f44d789e189ae8773a35507851d42b3fd6464b97f0f5eff92b2095",
                            "format":  "zip"
                        },
                        {
@@ -37,7 +36,7 @@
                            "version":  "1.18.1",
                            "url":  "Auralis Launcher.exe",
                            "size":  125440,
-                           "sha256":  "cf9f3993af0ebf0028377635984158a7d5cd27127ac4b5f3a71dbc2ba161f1f0",
+                           "sha256":  "1fa6aa24200d2c39c603e1a17aa6480b6373a7963d8e84f2f96b968bb3356929",
                            "format":  "file"
                        }
                    ]

@@ -5277,7 +5277,7 @@
               <input id="apiKeyInput" type="password" autocomplete="off" placeholder="每位同事填写自己的 key">
             </label>
             <div class="settings-multimedia">
-            <label>多媒体 Token · RG Seedance / wavesdance
+            <label>多媒体 Token · RG Seedance / wavesdance / WaveSpeed
               <input id="multimediaTokenInput" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴多媒体平台右上角复制的 Token">
             </label>
             <div class="actions"><a href="http://43.110.148.231:8025/playground/" target="_blank" rel="noopener">打开多媒体平台</a><button id="checkMultimediaTokenBtn" type="button">检查已保存 Token</button></div>
@@ -5309,9 +5309,6 @@
               <p class="settings-section-title">媒体与声音</p>
               <p class="settings-section-description">设置默认生成模型，以及本地 Codex 模式需要的媒体服务。</p>
             </div>
-            <label class="full">WaveSpeed API Key
-              <input id="wavespeedApiKeyInput" type="password" autocomplete="off" placeholder="本地 Codex 模式下用于生图、生视频、生音乐">
-            </label>
             <label>默认生图模型
               <select id="settingsImageSelect"></select>
             </label>
@@ -5327,7 +5324,6 @@
             <label>ElevenLabs API Key
               <input id="elevenLabsApiKeyInput" type="password" autocomplete="off" placeholder="用于后续口播/配音">
             </label>
-            <p class="settings-note full">公司 API 模式默认继续用公司媒体接口；本地 Codex 模式下，图片、视频和音乐会使用这里填写的 WaveSpeed key。</p>
             <p class="settings-note full">API Key 只保存在当前浏览器，不会写入项目文件。换电脑或清理浏览器数据后需要重新填写。</p>
           </section>
           </div>
@@ -5485,6 +5481,9 @@
   function task(value) { return value?.task || value?.data?.task || value?.data || value || {}; }
   function taskId(value) { const t = task(value); return t.task_id || t.id || ''; }
   function status(value) { return String(task(value).status || '').toLowerCase(); }
+  function waveSpeedSpec(endpoint, body) {
+    return { model: 'ws/passthrough', category: 'passthrough', params: { model: endpoint, body: JSON.stringify(body) } };
+  }
   function media(value) {
     const r = task(value).result;
     function find(v) {
@@ -5613,13 +5612,15 @@
     }
     async prepare(spec) {
       await this.ready();
-      if (!MODELS[spec.model]) fail('不支持的多媒体模型');
+      const passthrough = spec.model === 'ws/passthrough';
+      const modelPath = passthrough ? spec.model : MODELS[spec.model];
+      if (!modelPath) fail('不支持的多媒体模型');
       if (!this.catalog || Date.now() - this.catalog.at > CHECK_INTERVAL) this.catalog = { at: Date.now(), value: await this.request('/api/v1/aigc/catalog') };
       const models = this.catalog.value.models || this.catalog.value.data?.models || [];
-      const modelPath = MODELS[spec.model];
       if (modelPath === 'yk/seedance-2.0' && ['video-edit', 'video-extend'].includes(spec.category)) fail('RG / Seedance 2 的 YK 接口暂不支持视频编辑或延长，请选择 RG / Seedance 2.5');
-      const candidates = models.flatMap(m => m.scenes || []).filter(s => s.category === spec.category && s.name === modelPath + '/' + spec.category);
-      if (candidates.length !== 1) fail('当前多媒体目录没有唯一可用的 ' + MODELS[spec.model] + ' / ' + spec.category);
+      const sceneName = passthrough ? modelPath : modelPath + '/' + spec.category;
+      const candidates = models.flatMap(m => m.scenes || []).filter(s => s.category === spec.category && s.name === sceneName);
+      if (candidates.length !== 1) fail('当前多媒体目录没有唯一可用的 ' + sceneName);
       const scene = candidates[0];
       let form = this.forms.get(scene.id);
       if (!form || Date.now() - form.at > CHECK_INTERVAL) { form = { at: Date.now(), value: await this.request('/api/v1/aigc/scenes/' + encodeURIComponent(scene.id) + '/form') }; this.forms.set(scene.id, form); }
@@ -5666,7 +5667,7 @@
         dialog.className = 'multimedia-token-dialog';
         dialog.setAttribute('aria-labelledby', 'multimediaTokenNoticeTitle');
         dialog.style.cssText = 'max-width:480px;width:calc(100% - 40px);box-sizing:border-box;background:var(--surface,#202323);color:var(--ink,#edf0f0);border:1px solid var(--line,#555);border-radius:12px;padding:24px;';
-        dialog.innerHTML = '<h2 id="multimediaTokenNoticeTitle" style="font-size:18px;margin:0 0 12px">多媒体 Token 已失效</h2><p style="line-height:1.7">请打开多媒体平台，登录后点击右上角复制 Token，再到设置中粘贴保存，以继续使用 RG 视频模型。</p><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><a href="' + LOGIN + '" target="_blank" rel="noopener" style="color:inherit">打开多媒体平台</a><button type="button" data-token-settings>填写 Token</button><button type="button" data-token-later>稍后</button></div>';
+        dialog.innerHTML = '<h2 id="multimediaTokenNoticeTitle" style="font-size:18px;margin:0 0 12px">多媒体 Token 已失效</h2><p style="line-height:1.7">请打开多媒体平台，登录后点击右上角复制 Token，再到设置中粘贴保存，以继续使用 WaveSpeed 和 RG 多媒体模型。</p><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><a href="' + LOGIN + '" target="_blank" rel="noopener" style="color:inherit">打开多媒体平台</a><button type="button" data-token-settings>填写 Token</button><button type="button" data-token-later>稍后</button></div>';
         const close = () => { const old = dialog; dialog = null; old?.close(); old?.remove(); if (focus?.isConnected) focus.focus(); };
         dialog.querySelector('[data-token-settings]').onclick = () => { close(); options.openSettings(); };
         dialog.querySelector('[data-token-later]').onclick = close;
@@ -5682,7 +5683,7 @@
     window.addEventListener('focus', focus); document.addEventListener('visibilitychange', visible);
     return { check, stop() { stopped = true; clearInterval(timer); window.removeEventListener('focus', focus); document.removeEventListener('visibilitychange', visible); dialog?.close(); dialog?.remove(); } };
   }
-  return { BASE, LOGIN, CHECK_INTERVAL, MODELS, Client, specification, validateParams, task, taskId, status, media, watchToken, compareTokenVersions };
+  return { BASE, LOGIN, CHECK_INTERVAL, MODELS, Client, specification, waveSpeedSpec, validateParams, task, taskId, status, media, watchToken, compareTokenVersions };
 });
 
 </script>
@@ -7735,16 +7736,15 @@
     const LOCAL_CODEX_CONTEXT_EVENT_LIMIT = 12;
     const AURA_TYPE_STANDARD = 'standard';
     const AURA_TYPE_THE_MOBS = 'the-mobs';
-    const AURALIS_VERSION = 'Auralis v1.30';
+    const AURALIS_VERSION = 'Auralis v1.31';
     const AURALIS_DISPLAY_VERSION = AURALIS_VERSION.replace(/^Auralis\s*/i, '');
     const AURALIS_UPDATE_CHECK_URL = 'https://raw.githubusercontent.com/Cyrus-atRG/Auralis_Public/main/Auralis.html';
     const AURALIS_UPDATE_CHECK_INTERVAL_MS = 2 * 60 * 60 * 1000;
     const AURALIS_UPDATE_INITIAL_DELAY_MS = 8 * 1000;
     const AURALIS_IGNORED_UPDATE_STORAGE_KEY = 'auralis.ignoredUpdateVersion';
     const AURALIS_CHANGELOG = Object.freeze([
-      "公司模型新增 Claude Fable 5.2，GPT-6.1 Sol 升级为 GPT-6.2 Sol。已有项目选择 Sol 的会自动迁移。",
-      "主控只看本轮选中或 @ 的素材，连线只补充相邻节点的信息。图片使用预览，视频保留参考帧，超过单轮上限时保留草稿并提示分批。",
-      "长对话在原会话中整理历史，保留当前指令和已执行操作，减少重复发送。"
+      "WaveSpeed 模型统一使用共享设置里的多媒体 Token。使用自己的 Token 提交后，可在 AIGC 平台按个人账号核对任务和费用。",
+      "图片、视频和视频超清任务可凭已保存的 AIGC 任务 ID 继续查询。提交结果不明时，画布会提示先到平台核对，避免重复生成。"
     ]);
     // AURALIS_TUTORIAL_EMBED_START
     const AURALIS_TUTORIAL_DOCUMENT_BASE64 = [
@@ -9423,7 +9423,7 @@
       'aXB0Pgo8L2JvZHk+CjwvaHRtbD4K',
     ].join('');
     // AURALIS_TUTORIAL_EMBED_END
-    const WAVESPEED_URL = 'https://api.wavespeed.ai/api/v3';
+
     const VIDEO_UPSCALER_MODEL = 'bytedance/video-upscaler';
     const WAVESPEED_UPLOAD_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
     const WAVESPEED_UPLOAD_MAX_BYTES = 200 * 1024 * 1024;
@@ -12855,14 +12855,14 @@
       return ANALYSIS_MODELS;
     }
 
-    function hasWaveSpeedApiKey(settings = state.settings) {
-      return !!String(settings?.wavespeedApiKey || '').trim();
+    function hasMultimediaToken(settings = state.settings) {
+      return !!String(settings?.multimediaToken || '').trim();
     }
 
     function activeImageModels(settings = state.settings) {
       const embedded = currentProject()?.embeddedMediaModels;
       if (embedded) return IMAGE_MODELS.filter(model => embedded.includes(model));
-      return hasWaveSpeedApiKey(settings)
+      return hasMultimediaToken(settings)
         ? IMAGE_MODELS
         : IMAGE_MODELS.filter(model => mediaModelProvider(model, 'image') !== 'wavespeed');
     }
@@ -12871,7 +12871,7 @@
       const embedded = currentProject()?.embeddedMediaModels;
       const visible = VIDEO_MODELS.filter(model => !VIDEO_MODEL_REGISTRY[model]?.hidden);
       if (embedded) return visible.filter(model => embedded.includes(model));
-      return hasWaveSpeedApiKey(settings) ? visible : visible.filter(model => mediaModelProvider(model, 'video') !== 'wavespeed');
+      return hasMultimediaToken(settings) ? visible : visible.filter(model => mediaModelProvider(model, 'video') !== 'wavespeed');
     }
 
     function visibleMediaModel(model, kind, settings = state.settings) {
@@ -12912,7 +12912,7 @@
     function syncSettingsMediaModelOptionsFromForm() {
       const previewSettings = {
         ...state.settings,
-        wavespeedApiKey: $('wavespeedApiKeyInput')?.value.trim() || ''
+        multimediaToken: $('multimediaTokenInput')?.value.trim() || ''
       };
       fillSelect($('settingsImageSelect'), activeImageModels(previewSettings), $('settingsImageSelect').value || state.settings.imageModel);
       fillSelect($('settingsVideoSelect'), activeVideoModels(previewSettings), $('settingsVideoSelect').value || state.settings.videoModel);
@@ -12944,7 +12944,6 @@
       $('localCodexTokenInput').value = state.settings.localCodexToken || '';
       fillLocalCodexReasoningSelect();
       syncMobsControllerProfileUI();
-      $('wavespeedApiKeyInput').value = state.settings.wavespeedApiKey || '';
       $('elevenLabsApiKeyInput').value = state.settings.elevenLabsApiKey || '';
       $('elevenLabsVoiceIdInput').value = state.settings.elevenLabsVoiceId || '';
       $('musicModelInput').value = state.settings.musicModel || MUSIC_MODELS[0];
@@ -30252,10 +30251,6 @@
       if (!state.settings.apiKey) throw new Error('请先在设置里填写公司 API Key；素材理解需要通过公司 API 调用 Gemini。');
     }
 
-    function requireWaveSpeedKey() {
-      if (!state.settings.wavespeedApiKey) throw new Error('请先在设置里填写 WaveSpeed API Key。');
-    }
-
     function requireElevenLabsKey() {
       if (!state.settings.elevenLabsApiKey) throw new Error('请先在设置里填写 ElevenLabs API Key。');
       if (!state.settings.elevenLabsVoiceId) throw new Error('请先在设置里填写 ElevenLabs Voice ID。');
@@ -30742,7 +30737,7 @@
       if (!prompt) return addMessage('system', '请先生成或选择 Prompt Astra。', { project });
       const model = operationModelValue(promptPick.model || project.runtime.imageModel, 'image');
       const targetNode = promptPick.targetNodeId ? nodeById(promptPick.targetNodeId, project) : null;
-      const canFillTarget = canFillGenerationTarget(targetNode, 'genImage', options);
+      const canFillTarget = canFillGenerationTarget(targetNode, 'genImage', options) || hasUnfinishedAigcTask(targetNode, project);
       const official = !canFillTarget && isOfficialGenerationForPrompt(targetNode, 'genImage', promptPick, { includePending: true })
         ? targetNode
         : findOfficialForPrompt('genImage', promptPick, { includePending: true }, project);
@@ -30840,7 +30835,7 @@
       if (!prompt) return addMessage('system', '请先生成或选择 Prompt/图片 Astra。', { project });
       const model = operationModelValue(promptPick.model || project.runtime.videoModel, 'video');
       const targetNode = promptPick.targetNodeId ? nodeById(promptPick.targetNodeId, project) : null;
-      const canFillTarget = canFillGenerationTarget(targetNode, 'genVideo', options) || !!(targetNode?.meta?.aigcTask && (['submitting', 'submission_unknown', 'polling'].includes(targetNode.meta.aigcTask.state) || (targetNode.meta.aigcTask.state === 'completed' && !assetDisplayUrl(targetNode))));
+      const canFillTarget = canFillGenerationTarget(targetNode, 'genVideo', options) || hasUnfinishedAigcTask(targetNode, project);
       const official = !canFillTarget && isOfficialGenerationForPrompt(targetNode, 'genVideo', promptPick, { includePending: true })
         ? targetNode
         : findOfficialForPrompt('genVideo', promptPick, { includePending: true }, project);
@@ -30985,7 +30980,10 @@
       if (resolvedExecution?.mode === 'video_extend' && !mediaModelConfig(canonicalModelValue(model), 'video').extendEndpointModel && mediaModelConfig(canonicalModelValue(model), 'video').transport !== 'aigc') {
         throw new Error(`${modelDisplayLabel(model)} 不支持视频延长；请切换到支持延长的模型。`);
       }
-      if (mediaModelConfig(canonicalModelValue(model), 'video').transport === 'aigc') return aigcVideoGeneration(canonicalModelValue(model), prompt, nodeId, resolvedExecution, project);
+      if (mediaModelConfig(canonicalModelValue(model), 'video').transport === 'aigc') {
+        const canonical = canonicalModelValue(model);
+        return aigcGeneration(canonical, 'video', nodeId, project, () => buildAigcVideoSpec(canonical, prompt, resolvedExecution, project));
+      }
       if (shouldUseWaveSpeedMedia(model, 'video')) return waveSpeedVideoGeneration(model, prompt, nodeId, resolvedExecution, project);
       // This asynchronous route must never resubmit a failed/pending task through chat.
       if (mediaModelConfig(canonicalModelValue(model), 'video').bodyKind === 'doubao-seedance') return videoGeneration(model, prompt, nodeId, resolvedExecution, project);
@@ -31088,7 +31086,7 @@
     }
 
     const aigcClient = new CompanyAigc.Client({ token: () => state.settings.multimediaToken, onAuth: status => { if (status.state === 'invalid') queueMicrotask(() => multimediaMonitor.check()); } });
-    const aigcVideoRuns = new Map();
+    const aigcRuns = new Map();
     const aigcUploads = new Map();
     async function aigcReferenceUrl(node, project) {
       if (!node) return '';
@@ -31138,15 +31136,19 @@
       for (const key of ['images', 'videos', 'audios']) input[key] = input[key].map(id => urls.get(id));
       return CompanyAigc.specification(model, input);
     }
-    async function aigcVideoGeneration(model, prompt, nodeId, execution, project) {
-      if (!nodeId) return runAigcVideoGeneration(model, prompt, nodeId, execution, project);
-      const key = project.id + ':' + nodeId;
-      if (aigcVideoRuns.has(key)) return aigcVideoRuns.get(key);
-      const run = runAigcVideoGeneration(model, prompt, nodeId, execution, project);
-      aigcVideoRuns.set(key, run);
-      try { return await run; } finally { aigcVideoRuns.delete(key); }
+    function hasUnfinishedAigcTask(node, project) {
+      const task = node?.meta?.aigcTask;
+      return task && !aigcRuns.has(project.id + ':' + node.id) && (['submitting', 'submission_unknown', 'polling'].includes(task.state) || (task.state === 'completed' && !assetDisplayUrl(node)));
     }
-    async function runAigcVideoGeneration(model, prompt, nodeId, execution, project) {
+    async function aigcGeneration(model, kind, nodeId, project, buildSpec) {
+      if (!nodeId) return runAigcGeneration(model, kind, nodeId, project, buildSpec);
+      const key = project.id + ':' + nodeId;
+      if (aigcRuns.has(key)) return aigcRuns.get(key);
+      const run = runAigcGeneration(model, kind, nodeId, project, buildSpec);
+      aigcRuns.set(key, run);
+      try { return await run; } finally { aigcRuns.delete(key); }
+    }
+    async function runAigcGeneration(model, kind, nodeId, project, buildSpec) {
       const node = nodeById(nodeId, project);
       let record = node?.meta?.aigcTask;
       const persist = async value => {
@@ -31155,11 +31157,11 @@
       };
       if (record && ['submitting', 'submission_unknown'].includes(record.state) && !record.id)
         throw new Error('这条任务提交结果不明，请先在多媒体平台核对任务，避免重复生成。');
-      if (record?.state === 'completed' && record.url) return { url: record.url, mime: 'video/mp4', raw: '' };
+      if (record?.state === 'completed' && record.url) return { ...mediaFromUrl(record.url, kind), raw: '' };
       await refreshMultimediaToken();
       await aigcClient.ready();
       if (!record?.id || record.state === 'failed') {
-        const spec = await buildAigcVideoSpec(model, prompt, execution, project), body = await aigcClient.prepare(spec);
+        const spec = await buildSpec(), body = await aigcClient.prepare(spec);
         await persist({ state: 'submitting', model, submittedAt: new Date().toISOString() });
         try {
           const response = await aigcClient.submit(body), id = CompanyAigc.taskId(response);
@@ -31180,10 +31182,12 @@
           throw new Error(CompanyAigc.task(response).error_message || '多媒体任务失败：' + status);
         }
         if (status === 'completed') {
-          const url = CompanyAigc.media(response);
-          if (!url) throw new Error('任务完成但没有视频地址：' + record.id);
+          const result = CompanyAigc.task(response).result;
+          const media = mediaFromStructuredValue(result || CompanyAigc.media(response), kind);
+          if (!media.url) throw new Error('任务完成但没有可用的素材地址：' + record.id);
+          const url = media.url;
           await persist({ ...record, state: 'completed', url });
-          return { url, mime: 'video/mp4', raw: JSON.stringify(response) };
+          return { ...media, raw: JSON.stringify(response) };
         }
         if (node) updateNode(node.id, { progressText: '已提交，正在生成 · ' + (status || '等待状态') }, project);
         await wait(4000);
@@ -31212,7 +31216,6 @@
           continue;
         }
         const remote = normalizeMediaUrl(node.meta?.remoteAssetUrl || node.assetUrl || '');
-        if (!/^https?:\/\//i.test(remote) && !state.settings.wavespeedApiKey) throw new Error('RG/S2.5 参考视频需要公网链接；本地视频请先在设置填写 WaveSpeed Key，用于上传素材。');
         const url = /^https?:\/\//i.test(remote) ? remote : await waveSpeedUploadMediaAsset(node, project);
         content.push({ type: 'video_url', video_url: { url }, role: 'reference_video' });
       }
@@ -31269,7 +31272,6 @@
     async function waveSpeedUploadMediaAsset(node, project = currentProject(), options = {}) {
       if (embeddedCanvasHost?.referenceUrl) return node ? embeddedCanvasHost.referenceUrl(node) : "";
       if (!node) return '';
-      requireWaveSpeedKey();
       let asset = null;
       if (options.prepareVideoImage) {
         const preparedUrl = await videoImageRequestUrlForAsset(node);
@@ -31283,10 +31285,8 @@
       if (!asset?.blob) throw new Error('WaveSpeed media upload failed: local media cache is missing.');
       const ext = extensionFromMime(asset.mime || node.mime || '', node.title || '');
       const filename = mediaDownloadFileName(node, ext);
-      const contentType = asset.mime || asset.blob.type || node.mime || '';
-      const json = await waveSpeedUploadMediaBlob(asset.blob, filename, contentType);
-      const downloadUrl = normalizeMediaUrl(json?.data?.download_url || json?.data?.downloadUrl || json?.data?.url || json?.download_url || json?.url || '');
-      if (!/^https?:\/\//i.test(downloadUrl)) throw new Error(`WaveSpeed media upload response missing download_url: ${JSON.stringify(json).slice(0, 500)}`);
+      if (asset.blob.size > WAVESPEED_UPLOAD_MAX_BYTES) throw new Error('参考素材超过 200 MiB 上传限制');
+      const downloadUrl = await aigcClient.upload(asset.blob, filename);
       if (node.id) {
         updateNode(node.id, {
           meta: {
@@ -31298,56 +31298,6 @@
         }, project);
       }
       return downloadUrl;
-    }
-
-    async function waveSpeedUploadMediaBlob(blob, filename, contentType = '') {
-      if (blob.size > WAVESPEED_UPLOAD_MAX_BYTES) throw new Error('WaveSpeed media upload failed: file exceeds the 200 MiB upload limit.');
-      try {
-        const response = await fetchWithTimeout(`${String(state.settings.localMediaUrl || LOCAL_MEDIA_URL).replace(/\/+$/, '')}/wavespeed-upload`, {
-          method: 'POST',
-          headers: {
-            ...localMediaAuthHeaders(),
-            'X-WaveSpeed-Authorization': `Bearer ${state.settings.wavespeedApiKey}`,
-            'X-WaveSpeed-Filename': encodeURIComponent(filename),
-            'Content-Type': contentType || 'application/octet-stream'
-          },
-          body: blob
-        }, IMAGE_GENERATION_TIMEOUT_MS);
-        return await responseJsonOrThrow(response, 'WaveSpeed media upload via local bridge');
-      } catch (bridgeError) {
-        try {
-          return await waveSpeedDirectUpload(blob, filename, contentType);
-        } catch (directError) {
-          throw new Error(`WaveSpeed media upload failed. Local bridge: ${bridgeError.message}; direct upload: ${directError.message}`);
-        }
-      }
-    }
-
-    async function waveSpeedDirectUpload(blob, filename, contentType = '') {
-      const ticketBody = { filename, size: blob.size };
-      if (contentType) ticketBody.content_type = contentType;
-      const ticketResponse = await fetchWithTimeout(`${WAVESPEED_URL}/media/uploads`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${state.settings.wavespeedApiKey}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(ticketBody)
-      }, IMAGE_GENERATION_TIMEOUT_MS);
-      const ticket = await responseJsonOrThrow(ticketResponse, 'WaveSpeed media upload ticket');
-      const upload = ticket?.data?.upload;
-      if (!/^https?:\/\//i.test(String(upload?.url || '')) || !upload?.method) {
-        throw new Error(`WaveSpeed media upload ticket is incomplete: ${JSON.stringify(ticket).slice(0, 500)}`);
-      }
-      const uploadHeaders = Object.fromEntries(Object.entries(upload.headers || {})
-        .filter(([key]) => key.toLowerCase() !== 'authorization'));
-      const uploadResponse = await fetchWithTimeout(upload.url, {
-        method: upload.method,
-        headers: uploadHeaders,
-        body: blob
-      }, IMAGE_GENERATION_TIMEOUT_MS);
-      if (!uploadResponse.ok) throw new Error(`WaveSpeed storage upload failed: ${await responseErrorText(uploadResponse)}`);
-      return ticket;
     }
 
     function videoReferenceNodesForExecution(resolvedExecution = null, project = currentProject()) {
@@ -31651,7 +31601,6 @@
         localCodexUrl: $('localCodexUrlInput').value.trim() || LOCAL_CODEX_URL,
         localCodexToken: $('localCodexTokenInput').value.trim(),
         localCodexReasoningEffort: selectedLocalCodexReasoningEffort(),
-        wavespeedApiKey: $('wavespeedApiKeyInput').value.trim(),
         elevenLabsApiKey: $('elevenLabsApiKeyInput').value.trim(),
         elevenLabsVoiceId: $('elevenLabsVoiceIdInput').value.trim(),
         llmModel: $('settingsLlmSelect').value,
@@ -31725,7 +31674,7 @@
       const model = state.settings.imageModel;
       if (!model) throw new Error('missing image model');
       if (shouldUseWaveSpeedMedia(model, 'image')) {
-        if (!state.settings.wavespeedApiKey) throw new Error('missing WaveSpeed API key for image generation');
+        if (!hasMultimediaToken()) throw new Error('请填写多媒体 Token');
         const settings = starFlowMediaSettings();
         return `${modelDisplayLabel(model)} -> ${resolveWaveSpeedImageModel(model)}, aspect=${settings.imageAspectRatio}, resolution=${waveSpeedImageResolution(settings.imageResolution)}`;
       }
@@ -31737,7 +31686,7 @@
       const model = state.settings.videoModel;
       if (!model) throw new Error('missing video model');
       if (shouldUseWaveSpeedMedia(model, 'video')) {
-        if (!state.settings.wavespeedApiKey) throw new Error('missing WaveSpeed API key for video generation');
+        if (!hasMultimediaToken()) throw new Error('请填写多媒体 Token');
         const settings = starFlowMediaSettings();
         const config = mediaModelConfig(model, 'video');
         const endpoints = [
@@ -31756,8 +31705,7 @@
     }
 
     function diagnoseVideoPollingConfig() {
-      if (mediaModelConfig(state.settings.videoModel, 'video').transport === 'aigc') return CompanyAigc.BASE + '/api/v1/aigc/tasks/{task_id}';
-      if (shouldUseWaveSpeedMedia(state.settings.videoModel, 'video')) return `${WAVESPEED_URL}/predictions/{request_id}/result`;
+      if (mediaModelConfig(state.settings.videoModel, 'video').transport === 'aigc' || shouldUseWaveSpeedMedia(state.settings.videoModel, 'video')) return CompanyAigc.BASE + '/api/v1/aigc/tasks/{task_id}';
       return `${trimSlash(state.settings.baseUrl)}/video/generations/{task_id}`;
     }
 
@@ -31813,9 +31761,8 @@
           return;
         }
         const models = Array.isArray(json?.data) ? json.data : Array.isArray(json?.models) ? json.models : [];
-        const mediaText = $('wavespeedApiKeyInput').value.trim() ? ' WaveSpeed key 已填写。' : '';
         result.classList.add('ok');
-        result.textContent = models.length ? `连接成功，读取到 ${models.length} 个模型。${mediaText}` : `连接成功，但模型列表格式未知。${mediaText}`;
+        result.textContent = models.length ? `连接成功，读取到 ${models.length} 个模型。` : `连接成功，但模型列表格式未知。`;
       } catch (error) {
         result.classList.add('fail');
         result.textContent = `检查失败：${error.message}`;
@@ -32101,15 +32048,9 @@
       };
     }
 
-    async function waveSpeedImageGeneration(model, prompt, resolvedExecution = null, nodeId = '', project = currentProject()) {
-      requireWaveSpeedKey();
-      const endpointModel = resolveWaveSpeedImageModel(model, resolvedExecution);
-      return waveSpeedSubmitAndPoll({
-        model: endpointModel,
-        preferred: 'image',
-        nodeId,
-        body: await buildWaveSpeedImageBody(model, prompt, resolvedExecution, project)
-      });
+    function waveSpeedImageGeneration(model, prompt, resolvedExecution = null, nodeId = '', project = currentProject()) {
+      return aigcGeneration(model, 'image', nodeId, project, async () => CompanyAigc.waveSpeedSpec(
+        resolveWaveSpeedImageModel(model, resolvedExecution), await buildWaveSpeedImageBody(model, prompt, resolvedExecution, project)));
     }
 
     function knownVideoDurationSeconds(node) {
@@ -32329,44 +32270,25 @@
       return { endpointModel, body };
     }
 
-    async function waveSpeedVideoGeneration(model, prompt, nodeId, resolvedExecution = null, project = currentProject()) {
-      requireWaveSpeedKey();
-      const request = await buildWaveSpeedVideoRequest(model, prompt, resolvedExecution, project);
-      return waveSpeedSubmitAndPoll({
-        model: request.endpointModel,
-        preferred: 'video',
-        nodeId,
-        body: request.body
+    function waveSpeedVideoGeneration(model, prompt, nodeId, resolvedExecution = null, project = currentProject()) {
+      return aigcGeneration(model, 'video', nodeId, project, async () => {
+        const request = await buildWaveSpeedVideoRequest(model, prompt, resolvedExecution, project);
+        return CompanyAigc.waveSpeedSpec(request.endpointModel, request.body);
       });
     }
 
-    async function waveSpeedVideoUpscale(source, targetResolution, nodeId, project = currentProject()) {
-      requireWaveSpeedKey();
-      const video = await waveSpeedUploadMediaAsset(source, project);
-      if (!video) throw new Error('WaveSpeed 超清接口缺少源视频。');
-      return waveSpeedSubmitAndPoll({
-        model: VIDEO_UPSCALER_MODEL,
-        preferred: 'video',
-        nodeId,
-        body: {
-          video,
-          target_resolution: targetResolution
-        }
+    function waveSpeedVideoUpscale(source, targetResolution, nodeId, project = currentProject()) {
+      return aigcGeneration(VIDEO_UPSCALER_MODEL, 'video', nodeId, project, async () => {
+        const video = await waveSpeedUploadMediaAsset(source, project);
+        if (!video) throw new Error('WaveSpeed 超清接口缺少源视频。');
+        return CompanyAigc.waveSpeedSpec(VIDEO_UPSCALER_MODEL, { video, target_resolution: targetResolution });
       });
     }
 
-    async function waveSpeedMusicGeneration(prompt, nodeId) {
-      requireWaveSpeedKey();
-      return waveSpeedSubmitAndPoll({
-        model: state.settings.musicModel || MUSIC_MODELS[0],
-        preferred: 'audio',
-        nodeId,
-        body: {
-          prompt,
-          number_of_songs: 1,
-          output_format: 'mp3'
-        }
-      });
+    function waveSpeedMusicGeneration(prompt, nodeId) {
+      const model = state.settings.musicModel || MUSIC_MODELS[0];
+      return aigcGeneration(model, 'audio', nodeId, currentProject(), () =>
+        CompanyAigc.waveSpeedSpec(model, { prompt, number_of_songs: 1, output_format: 'mp3' }));
     }
 
     async function elevenLabsSpeechWithTimestamps(text, options = {}) {
@@ -32393,51 +32315,6 @@
         mime: 'audio/mpeg',
         raw: JSON.stringify({ ...json, audio_base64: `[omitted:${json.audio_base64.length} chars]` }, null, 2)
       };
-    }
-
-    async function waveSpeedSubmitAndPoll({ model, body, preferred, nodeId }) {
-      const submit = await fetch(`${WAVESPEED_URL}/${model}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.settings.wavespeedApiKey}` },
-        body: JSON.stringify(body)
-      });
-      const submitted = await responseJsonOrThrow(submit, `WaveSpeed submit ${model}`);
-      const data = submitted.data || submitted;
-      const taskId = data.id || data.task_id || data.request_id;
-      const status = generationResponseStatus(submitted);
-      if (preferred === 'video' && generationStatusFailed(status)) throw new Error(data.error || data.message || `WaveSpeed task failed: ${status}`);
-      if (preferred === 'video' && taskId && status && !generationStatusSucceeded(status)) return pollWaveSpeedTask(taskId, preferred, nodeId);
-      const immediate = mediaFromGenerationResponse(submitted, preferred);
-      if (immediate.url) return { ...immediate, raw: JSON.stringify(submitted, null, 2) };
-      if (!taskId) throw new Error(`WaveSpeed submit response missing task id: ${JSON.stringify(submitted).slice(0, 500)}`);
-      return pollWaveSpeedTask(taskId, preferred, nodeId);
-    }
-
-    async function pollWaveSpeedTask(taskId, preferred, nodeId) {
-      for (let attempt = 0; attempt < 180; attempt++) {
-        if (nodeId) updateNode(nodeId, { progressText: `等待 WaveSpeed 结果... ${attempt + 1}` });
-        await wait(attempt === 0 ? 2500 : 5000);
-        const response = await fetch(`${WAVESPEED_URL}/predictions/${encodeURIComponent(taskId)}/result`, {
-          headers: { Authorization: `Bearer ${state.settings.wavespeedApiKey}` }
-        });
-        const json = await responseJsonOrThrow(response, `WaveSpeed poll ${taskId}`);
-        if (nodeId) updateNode(nodeId, { progressText: generationProgressText(json, attempt) });
-        if (preferred !== 'video') {
-          const media = mediaFromGenerationResponse(json, preferred);
-          if (media.url) return { ...media, raw: JSON.stringify(json, null, 2) };
-        }
-        const data = json.data || json;
-        const status = generationResponseStatus(json);
-        if (generationStatusFailed(status)) throw new Error(data.error || data.message || `WaveSpeed task failed: ${status}`);
-        if (preferred === 'video' && (!status || generationStatusSucceeded(status))) {
-          const media = mediaFromGenerationResponse(json, preferred);
-          if (media.url) return { ...media, raw: JSON.stringify(json, null, 2) };
-        }
-        if (generationStatusSucceeded(status)) {
-          throw new Error(`WaveSpeed task completed but no recognizable ${preferred} URL or data URI was found.${mediaResponseShapeHint(JSON.stringify(json))}`);
-        }
-      }
-      throw new Error(`WaveSpeed task timed out: ${taskId}`);
     }
 
     async function responseJsonOrThrow(response, label) {
@@ -36451,7 +36328,7 @@
       });
       $('localCodexUrlInput').oninput = syncMobsControllerProfileUI;
       $('localCodexTokenInput').oninput = syncMobsControllerProfileUI;
-      $('wavespeedApiKeyInput').oninput = syncSettingsMediaModelOptionsFromForm;
+      $('multimediaTokenInput').oninput = syncSettingsMediaModelOptionsFromForm;
       $('notificationEnabledInput').onchange = () => updateNotificationPermissionStatus(browserNotificationPermission(), !!$('notificationEnabledInput')?.checked);
       $('testNotificationBtn').onclick = testNotificationSetting;
       $('refreshMobsControllerProfileBtn').onclick = refreshMobsControllerProfileStatus;
@@ -36494,7 +36371,6 @@
         state.settings.localCodexToken = $('localCodexTokenInput').value.trim();
         state.settings.localMediaToken = state.settings.localMediaToken || state.settings.localCodexToken;
         state.settings.localCodexReasoningEffort = selectedLocalCodexReasoningEffort();
-        state.settings.wavespeedApiKey = $('wavespeedApiKeyInput').value.trim();
         state.settings.elevenLabsApiKey = $('elevenLabsApiKeyInput').value.trim();
         state.settings.elevenLabsVoiceId = $('elevenLabsVoiceIdInput').value.trim();
         state.settings.llmModel = $('settingsLlmSelect').value;
@@ -36527,7 +36403,7 @@
         await multimediaMonitor.check(true);
         settingsModalDraft = null;
         settingsSharedBaseline = Object.fromEntries(SHARED_API_FIELDS.map(key => [key, state.settings[key] || '']));
-        for (const key of SHARED_API_FIELDS) $(key + 'Input').value = state.settings[key] || '';
+        for (const key of SHARED_API_FIELDS) if ($(key + 'Input')) $(key + 'Input').value = state.settings[key] || '';
         let notificationPermission = browserNotificationPermission();
         if (state.settings.notificationsEnabled) {
           primeNotificationAudio();
@@ -37036,7 +36912,7 @@
         if (data.imageGeneration) project.runtime.imageModel = data.imageGeneration.model;
         if (data.videoGeneration) project.runtime.videoModel = data.videoGeneration.model;
         state.projects = [project]; state.currentProjectId = project.id;
-        state.settings.llmMode = 'api'; state.settings.apiKey = ''; state.settings.wavespeedApiKey = '';
+        state.settings.llmMode = 'api'; state.settings.apiKey = ''; state.settings.wavespeedApiKey = ''; state.settings.multimediaToken = '';
         render(); return project.id;
       },
       updateCanvasNodes(nodes, removedIds = [], links = []) {
