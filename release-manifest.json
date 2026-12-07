@@ -1,43 +1,43 @@
 {
-    "schemaVersion":  2,
-    "releaseVersion":  "Auralis v1.31",
-    "publishedAt":  "2026-12-01T04:06:15.2252704Z",
-    "changelog":  [
-                      "WaveSpeed 模型统一使用共享设置里的多媒体 Token。使用自己的 Token 提交后，可在 AIGC 平台按个人账号核对任务和费用。",
-                      "图片、视频和视频超清任务可凭已保存的 AIGC 任务 ID 继续查询。提交结果不明时，画布会提示先到平台核对，避免重复生成。"
-                  ],
-    "components":  [
-                       {
-                           "id":  "html",
-                           "version":  "Auralis v1.31",
-                           "url":  "Auralis.html",
-                           "size":  1905538,
-                           "sha256":  "a94438966b94ca2c2c9d386df4e8f247429e6a7ecbd27d63a03ffca2cab0658b",
-                           "format":  "file"
-                       },
-                       {
-                           "id":  "runtime",
-                           "version":  "Auralis v1.31",
-                           "url":  "auralis-runtime-windows-x64.zip",
-                           "size":  33658892,
-                           "sha256":  "154086111a1639147e8a93997decf9cacb3c00bd4bae5755ea2415879f4d0a1e",
-                           "format":  "zip"
-                       },
-                       {
-                           "id":  "controller-packs",
-                           "version":  "Auralis v1.31",
-                           "url":  "auralis-controller-packs.zip",
-                           "size":  25094,
-                           "sha256":  "d04ff3c490f44d789e189ae8773a35507851d42b3fd6464b97f0f5eff92b2095",
-                           "format":  "zip"
-                       },
-                       {
-                           "id":  "launcher",
-                           "version":  "1.18.1",
-                           "url":  "Auralis Launcher.exe",
-                           "size":  125440,
-                           "sha256":  "1fa6aa24200d2c39c603e1a17aa6480b6373a7963d8e84f2f96b968bb3356929",
-                           "format":  "file"
-                       }
-                   ]
+  "schemaVersion": 2,
+  "releaseVersion": "Auralis v1.32",
+  "publishedAt": "2026-12-07T08:21:13.1020088Z",
+  "changelog": [
+    "从启动器连接公司账号，自由画布和短剧工作台共用授权，无需填写多媒体 Token。",
+    "本地参考图、音频和视频通过公司资源库上传。重新打开画布后，已提交的多媒体任务会按原任务 ID 自动取回结果。"
+  ],
+  "components": [
+    {
+      "id": "html",
+      "version": "Auralis v1.32",
+      "url": "Auralis.html",
+      "size": 1900661,
+      "sha256": "b543ce0094adb6d9788247e5d0e594b6e88c5cecf0df8233b6adcb96a123283d",
+      "format": "file"
+    },
+    {
+      "id": "runtime",
+      "version": "Auralis v1.32",
+      "url": "auralis-runtime-windows-x64.zip",
+      "size": 34705425,
+      "sha256": "89eaa7cd5e26ca4fc9a9bed96f3a54521e0bb44dd4af303c5e11238eb7226211",
+      "format": "zip"
+    },
+    {
+      "id": "controller-packs",
+      "version": "Auralis v1.32",
+      "url": "auralis-controller-packs.zip",
+      "size": 25836,
+      "sha256": "9d0be791b3f08d8c7a2524db066ed75cc2ad3c9fe155d50853d4b3ccd3f5adea",
+      "format": "zip"
+    },
+    {
+      "id": "launcher",
+      "version": "1.18.2",
+      "url": "Auralis Launcher.exe",
+      "size": 131072,
+      "sha256": "9d22307c13ffb2904b65c5a81acc5b52d29de5e86fd84d543de19952285f88f6",
+      "format": "file"
+    }
+  ]
 }

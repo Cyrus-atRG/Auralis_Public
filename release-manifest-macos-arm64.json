@@ -1,47 +1,47 @@
 {
-    "schemaVersion":  2,
-    "platform":  "macos-arm64",
-    "releaseVersion":  "Auralis v1.31",
-    "publishedAt":  "2026-12-01T04:06:22.4582294Z",
-    "changelog":  [
-                      "WaveSpeed 模型统一使用共享设置里的多媒体 Token。使用自己的 Token 提交后，可在 AIGC 平台按个人账号核对任务和费用。",
-                      "图片、视频和视频超清任务可凭已保存的 AIGC 任务 ID 继续查询。提交结果不明时，画布会提示先到平台核对，避免重复生成。"
-                  ],
-    "components":  [
-                       {
-                           "id":  "html",
-                           "version":  "Auralis v1.31",
-                           "url":  "Auralis.html",
-                           "size":  1905538,
-                           "sha256":  "a94438966b94ca2c2c9d386df4e8f247429e6a7ecbd27d63a03ffca2cab0658b",
-                           "format":  "file"
-                       },
-                       {
-                           "id":  "runtime",
-                           "version":  "Auralis v1.31",
-                           "url":  "auralis-runtime-macos-arm64.zip",
-                           "size":  38874339,
-                           "sha256":  "2b3115a01eb557f4a68e95b7f45b72afebca33340574d23c47cbce326dd79321",
-                           "format":  "zip"
-                       },
-                       {
-                           "id":  "controller-packs",
-                           "version":  "Auralis v1.31",
-                           "url":  "auralis-controller-packs-macos-arm64.zip",
-                           "size":  28190,
-                           "sha256":  "7bf70d0861a3a36e6d997b4f10674c884a416ce90183ad7f137a3080845c341d",
-                           "format":  "zip"
-                       },
-                       {
-                           "id":  "launcher",
-                           "version":  "1.19.1",
-                           "url":  "auralis-launcher-macos-arm64.zip",
-                           "size":  38898871,
-                           "sha256":  "6f80ac578d0d0f55d4b831d67cedd691d9afcebd8267cb20b7876a23502d4210",
-                           "format":  "zip",
-                           "executableSize":  176,
-                           "executableSha256":  "359d8c2c004d7ceaa794a7df74c8fe1db60cd8b712f533e8df9ce7d979aa4da4",
-                           "bundleSha256":  "3687b3206da2e5043199748fda0fc133f69ac9d0dbd37e7a9f147ba5cd995158"
-                       }
-                   ]
+  "schemaVersion": 2,
+  "platform": "macos-arm64",
+  "releaseVersion": "Auralis v1.32",
+  "publishedAt": "2026-12-07T08:21:29.2388755Z",
+  "changelog": [
+    "从启动器连接公司账号，自由画布和短剧工作台共用授权，无需填写多媒体 Token。",
+    "本地参考图、音频和视频通过公司资源库上传。重新打开画布后，已提交的多媒体任务会按原任务 ID 自动取回结果。"
+  ],
+  "components": [
+    {
+      "id": "html",
+      "version": "Auralis v1.32",
+      "url": "Auralis.html",
+      "size": 1900661,
+      "sha256": "b543ce0094adb6d9788247e5d0e594b6e88c5cecf0df8233b6adcb96a123283d",
+      "format": "file"
+    },
+    {
+      "id": "runtime",
+      "version": "Auralis v1.32",
+      "url": "auralis-runtime-macos-arm64.zip",
+      "size": 38878755,
+      "sha256": "bd1f69aedd6959fa8f941adb58a3b57cc473f77fcaee35a23397b937581ef779",
+      "format": "zip"
+    },
+    {
+      "id": "controller-packs",
+      "version": "Auralis v1.32",
+      "url": "auralis-controller-packs-macos-arm64.zip",
+      "size": 28190,
+      "sha256": "43b8e2a0568148c00ec5154a9ec16029fd7bc82d9a4afd6ff00bbb0e5444fa18",
+      "format": "zip"
+    },
+    {
+      "id": "launcher",
+      "version": "1.19.2",
+      "url": "auralis-launcher-macos-arm64.zip",
+      "size": 38899627,
+      "sha256": "0976fb6484544d32b6f510732369bac8780087ace862928485f4fdd703d9e314",
+      "format": "zip",
+      "executableSize": 176,
+      "executableSha256": "359d8c2c004d7ceaa794a7df74c8fe1db60cd8b712f533e8df9ce7d979aa4da4",
+      "bundleSha256": "68032cdcdb85bf14fe03ddad3ef95807488324cf259aeadd4cfeaf39bec0d273"
+    }
+  ]
 }

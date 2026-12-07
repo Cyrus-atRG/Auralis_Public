@@ -1,35 +1,36 @@
 {
-    "schemaVersion":  2,
-    "releaseVersion":  "1.2.14",
-    "publishedAt":  "2026-12-01T04:06:20.1992911Z",
-    "changelog":  [
-                      "WaveSpeed 模型统一使用共享设置里的多媒体 Token。使用自己的 Token 提交后，可在 AIGC 平台按个人账号核对任务和费用。",
-                      "资产和片段生成共用同一套凭据，本地参考素材通过多媒体平台上传。升级前已经直连提交的任务仍可用原 WaveSpeed Key 查询。"
-                  ],
-    "components":  [
-                       {
-                           "id":  "html",
-                           "version":  "1.2.14",
-                           "url":  "AuralisDrama.html",
-                           "size":  7120,
-                           "sha256":  "86917f50b70f7b7a0ceaa599b443eb33af72f1436b048aa2088c1aea9b782731",
-                           "format":  "file"
-                       },
-                       {
-                           "id":  "runtime",
-                           "version":  "1.2.14",
-                           "url":  "auralis-drama-runtime-windows-x64.zip",
-                           "size":  34511284,
-                           "sha256":  "05d6f3ae8d4c6938d4a8f5942f86407d7fbb0dfe5eda4833dc2b0ac6eeb4ba7f",
-                           "format":  "zip"
-                       },
-                       {
-                           "id":  "controller-packs",
-                           "version":  "1.2.14",
-                           "url":  "auralis-drama-controller-packs.zip",
-                           "size":  25094,
-                           "sha256":  "d04ff3c490f44d789e189ae8773a35507851d42b3fd6464b97f0f5eff92b2095",
-                           "format":  "zip"
-                       }
-                   ]
+  "schemaVersion": 2,
+  "releaseVersion": "1.2.15",
+  "publishedAt": "2026-12-07T08:21:16.1638863Z",
+  "changelog": [
+    "从旧版升级时，请先在启动器的「自由画布」页更新启动器，再更新短剧工作台。",
+    "在启动器或共享设置中连接公司账号，资产和片段生成共用授权。",
+    "本地参考图、音频和视频通过公司资源库上传，旧任务仍可按原任务 ID 查询。"
+  ],
+  "components": [
+    {
+      "id": "html",
+      "version": "1.2.15",
+      "url": "AuralisDrama.html",
+      "size": 7101,
+      "sha256": "65a912ab70b95f6a909172e6f9befa948f3647d66f6e5d5623bfe2eda27600ca",
+      "format": "file"
+    },
+    {
+      "id": "runtime",
+      "version": "1.2.15",
+      "url": "auralis-drama-runtime-windows-x64.zip",
+      "size": 35564139,
+      "sha256": "954a500f82a07717936e62eb1740beed661e70ba849a30648d51102d2f081c89",
+      "format": "zip"
+    },
+    {
+      "id": "controller-packs",
+      "version": "1.2.15",
+      "url": "auralis-drama-controller-packs.zip",
+      "size": 25836,
+      "sha256": "9d0be791b3f08d8c7a2524db066ed75cc2ad3c9fe155d50853d4b3ccd3f5adea",
+      "format": "zip"
+    }
+  ]
 }
