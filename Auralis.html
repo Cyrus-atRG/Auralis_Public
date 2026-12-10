@@ -5317,10 +5317,10 @@
               <input id="musicModelInput">
             </label>
             <label>ElevenLabs Voice ID
-              <input id="elevenLabsVoiceIdInput" placeholder="可选">
+              <input id="elevenLabsVoiceIdInput" placeholder="留空使用公司默认音色">
             </label>
-            <label>ElevenLabs API Key
-              <input id="elevenLabsApiKeyInput" type="password" autocomplete="off" placeholder="用于后续口播/配音">
+            <label>ElevenLabs 音色库 Key（可选）
+              <input id="elevenLabsApiKeyInput" type="password" autocomplete="off" placeholder="留空使用公开音色库">
             </label>
             <p class="settings-note full">API Key 只保存在当前浏览器，不会写入项目文件。换电脑或清理浏览器数据后需要重新填写。</p>
           </section>
@@ -5457,7 +5457,7 @@
   const CHECK_INTERVAL = 30 * 60 * 1000;
   const MODELS = {
     'rg-seedance-2': 'yk/seedance-2.0', 'rg-seedance-2.5': 'yk/seedance-2.5',
-    'rg-wavesdance-2': 'ws/seedance-2.0', 'rg-wavesdance-2.5': 'ws/seedance-2.5'
+    'rg-happywan': 'ali/happywan', 'rg-wavesdance-2.5': 'ws/seedance-2.5'
   };
   function fail(message, extra = {}) { throw Object.assign(new Error(message), { definite: true, ...extra }); }
   function task(value) { return value?.task || value?.data?.task || value?.data || value || {}; }
@@ -5465,6 +5465,57 @@
   function status(value) { return String(task(value).status || '').toLowerCase(); }
   function waveSpeedSpec(endpoint, body) {
     return { model: 'ws/passthrough', category: 'passthrough', params: { model: endpoint, body: JSON.stringify(body) } };
+  }
+  function imageParams(config, prompt, aspectRatio, resolution, images) {
+    if (images.length > config.maxImageInputs) fail('最多支持 ' + config.maxImageInputs + ' 张输入图片');
+    const size = resolution === '1080' ? '1k' : resolution;
+    const banana = config.bodyKind === 'nano-banana-3';
+    return { prompt, aspect_ratio: aspectRatio, resolution: banana ? size.toUpperCase() : size,
+      ...(!banana ? { quality: 'medium' } : {}), output_format: 'png', ...(images.length ? { images } : {}) };
+  }
+  function imageSpec(config, params) {
+    const edit = !!params.images?.length;
+    return { model: edit ? config.editEndpointModel : config.endpointModel, category: edit ? 'image-to-image' : 'text-to-image', params };
+  }
+  function validateWanDurations(model, role, durations, outputDuration) {
+    const happy = model === 'rg-happywan';
+    const total = durations.reduce((sum, seconds) => sum + seconds, 0);
+    const max = happy ? 45 : 15;
+    if (total > max) fail('参考' + (role === 'video' ? '视频' : '音频') + '总时长不得超过 ' + max + ' 秒');
+    if (happy && durations.some(seconds => seconds < 2)) fail('HappyWan 的音视频参考至少需要 2 秒');
+    if (!happy && role === 'video') {
+      if (durations.some(seconds => seconds < 1)) fail('Wan 3.0 Prime 的参考视频至少需要 1 秒');
+      if (total + outputDuration > 30) fail('Wan 3.0 Prime 的参考视频加生成时长不得超过 30 秒');
+    }
+  }
+  function wanRequest(model, input) {
+    const { prompt, aspectRatio, resolution, duration, first, last, source, mode = 'text', images = [], videos = [], audios = [] } = input;
+    const happy = model === 'rg-happywan';
+    const hasRefs = images.length || videos.length || audios.length;
+    if (images.length > (happy ? 50 : 10) || videos.length > (happy ? 10 : 5) || audios.length > (happy ? 10 : 5)) fail('参考素材数量超过模型上限');
+    if ((first || last) && (hasRefs || source)) fail('首尾帧不能混用其他素材参考');
+    if (!happy && last && !first) fail('Wan 3.0 Prime 使用尾帧时也需要首帧');
+    const sourceMode = mode === 'edit' || mode === 'extend';
+    if (sourceMode && !happy) fail('Wan 3.0 Prime 不支持视频编辑或延长');
+    if (sourceMode && (!source || videos.length || first || last)) fail('视频编辑或延长需要一段源视频');
+    const category = sourceMode ? 'video-' + mode : first || last ? 'image-to-video' : 'text-to-video';
+    const refs = { ...(images.length ? { reference_images: images } : {}), ...(videos.length ? { reference_videos: videos } : {}),
+      ...(audios.length ? { reference_audios: audios } : {}) };
+    if (happy) {
+      return { model, category, params: { prompt, resolution: resolution.toUpperCase(), ratio: sourceMode ? 'adaptive' : aspectRatio,
+        duration: mode === 'edit' ? -1 : duration, audio: true, ...(first ? { first_image: first } : {}),
+        ...(last ? { last_image: last } : {}), ...(sourceMode ? { reference_video: source } : {}), ...refs } };
+    }
+    const endpoint = 'alibaba/wan-3.0-prime/' + (hasRefs ? 'reference-to-video' : category);
+    return { endpoint, body: { prompt, resolution, duration, aspect_ratio: aspectRatio, generate_audio: true,
+      ...(first ? { image: first } : {}), ...(last ? { last_image: last } : {}), ...refs } };
+  }
+  // WaveSpeed returns one ordered outputs array for a Midjourney generation.
+  function imageOutputUrls(result) {
+    const outputs = result?.outputs;
+    if (!Array.isArray(outputs)) return [];
+    return outputs.map(item => typeof item === 'string' ? item : item?.url)
+      .filter(url => typeof url === 'string' && /^https:\/\//.test(url));
   }
   function media(value) {
     const r = task(value).result;
@@ -5480,6 +5531,7 @@
   // The two surfaces supply the same semantic inputs; only this adapter owns API field names.
   function specification(model, input) {
     if (!MODELS[model]) fail('请选择已接通的 RG 多媒体视频模型');
+    if (model === 'rg-happywan') return wanRequest(model, input);
     const v25 = MODELS[model].endsWith('2.5'), wavesdance = MODELS[model].startsWith('ws/');
     const images = input.images || [], videos = input.videos || [], audios = input.audios || [];
     const mode = input.mode || 'text', first = input.first, last = input.last, source = input.source;
@@ -5558,12 +5610,13 @@
     async prepare(spec) {
       await this.ready();
       const passthrough = spec.model === 'ws/passthrough';
-      const modelPath = passthrough ? spec.model : MODELS[spec.model];
+      const namedScene = passthrough || ['text-to-image', 'image-to-image', 'text-to-audio'].includes(spec.category);
+      const modelPath = namedScene ? spec.model : MODELS[spec.model];
       if (!modelPath) fail('不支持的多媒体模型');
       if (!this.catalog || Date.now() - this.catalog.at > CHECK_INTERVAL) this.catalog = { at: Date.now(), value: await this.bridge('catalog') };
       const models = this.catalog.value.models || this.catalog.value.data?.models || [];
       if (modelPath === 'yk/seedance-2.0' && ['video-edit', 'video-extend'].includes(spec.category)) fail('RG / Seedance 2 的 YK 接口暂不支持视频编辑或延长，请选择 RG / Seedance 2.5');
-      const sceneName = passthrough ? modelPath : modelPath + '/' + spec.category;
+      const sceneName = namedScene ? modelPath : modelPath + '/' + spec.category;
       const candidates = models.flatMap(m => m.scenes || []).filter(s => s.category === spec.category && s.name === sceneName);
       if (candidates.length !== 1) fail('当前多媒体目录没有唯一可用的 ' + sceneName);
       const scene = candidates[0];
@@ -5610,7 +5663,7 @@
     return {check,action};
   }
   const accountLabel = s => s.message || ({valid:'公司账号已连接',pending:'等待浏览器授权…',missing:'尚未连接公司账号',unavailable:'本地媒体服务未连接'}[s.state] || '正在检查…');
-  return {BASE,CHECK_INTERVAL,MODELS,Client,specification,waveSpeedSpec,validateParams,task,taskId,status,media,accountControls,accountLabel};
+  return {BASE,CHECK_INTERVAL,MODELS,Client,specification,waveSpeedSpec,imageParams,imageSpec,wanRequest,validateWanDurations,validateParams,task,taskId,status,media,imageOutputUrls,accountControls,accountLabel};
 });
 
 </script>
@@ -6054,7 +6107,7 @@
     }),
     setAstraContent: operationPlannerHint({
       intent: 'Write an exact, already-authored body into one or more content Astra without asking another model to rewrite it.',
-      target: 'Inspect the target first and send its expected version or content hash. Never overwrite a stale user edit.',
+      target: 'For an existing target, copy its selected_astra.version to payload.expectedVersion or its contentHash to payload.expectedContentHash. For multiple targets key payload.expectedVersions by Astra id.',
       notes: ['Use for controller-authored creative plans, prompts, scripts, and precise revisions.', 'On conflict, inspect again and preserve the user version unless the user explicitly asks to replace it.']
     }),
     labelAstra: operationPlannerHint({
@@ -7525,7 +7578,10 @@
     const videoResolutions = videoModels.length ? [...new Set(videoModels.flatMap(plannerVideoResolutionOptions))] : PLANNER_VIDEO_RESOLUTIONS;
     if (imageAspect !== undefined && !new Set(['1:1', '16:9', '9:16']).has(String(imageAspect))) fail(`${label}.imageAspectRatio must be 1:1, 16:9, or 9:16.`);
     if (videoAspect !== undefined && !new Set(videoAspectRatios).has(String(videoAspect))) fail(`${label}.videoAspectRatio must be one of: ${videoAspectRatios.join(', ')}.`);
-    if (imageResolution !== undefined && imageResolution !== '' && !new Set(['1080', '2k', '4k']).has(String(imageResolution))) fail(`${label}.imageResolution must be 1080, 2k, or 4k.`);
+    if (imageResolution) {
+      const models = videoModels.length ? videoModels : [''];
+      if (models.some(model => !plannerImageResolutionOptions(model).includes(String(imageResolution)))) fail(label + '.imageResolution is outside the selected image model range.');
+    }
     if (videoResolution !== undefined && videoResolution !== '' && !new Set(videoResolutions).has(String(videoResolution))) fail(`${label}.videoResolution must be one of: ${videoResolutions.join(', ')}.`);
     if (duration !== undefined) {
       const ranges = videoModels.length ? videoModels.map(videoDurationRange) : [{ min: SEEDANCE2_DURATION_MIN, max: SEEDANCE2_DURATION_MAX }];
@@ -7664,15 +7720,18 @@
     const AURA_TYPE_STANDARD = 'standard';
     const AURA_TYPE_THE_MOBS = 'the-mobs';
     const AURALIS_MCP_PREVIEW = false;
-    const AURALIS_VERSION = 'Auralis v1.32';
+    const AURALIS_VERSION = 'Auralis v1.33';
     const AURALIS_DISPLAY_VERSION = AURALIS_VERSION.replace(/^Auralis\s*/i, '');
     const AURALIS_UPDATE_CHECK_URL = 'https://raw.githubusercontent.com/Cyrus-atRG/Auralis_Public/main/Auralis.html';
     const AURALIS_UPDATE_CHECK_INTERVAL_MS = 2 * 60 * 60 * 1000;
     const AURALIS_UPDATE_INITIAL_DELAY_MS = 8 * 1000;
     const AURALIS_IGNORED_UPDATE_STORAGE_KEY = AURALIS_MCP_PREVIEW ? 'auralis.preview.ignoredUpdateVersion' : 'auralis.ignoredUpdateVersion';
     const AURALIS_CHANGELOG = Object.freeze([
-      "从启动器连接公司账号，自由画布和短剧工作台共用授权，无需填写多媒体 Token。",
-      "本地参考图、音频和视频通过公司资源库上传。重新打开画布后，已提交的多媒体任务会按原任务 ID 自动取回结果。"
+      "新增 HappyWan、Nano Banana 3 和 Wan 3.0 Prime。",
+      "Midjourney 一次生成四个独立图片 Astra，可逐张预览、引用和导出。",
+      "GPT Image 的 Sunburst 和 Flare 从 2.5 升级至 2.6。模型列表移除了 WS/NBP、WS/GI2、RG/WSD2 和 WS/S2F。",
+      "主控 Gemini 4 Neon 替换 Argon，原先选择 Argon 的配置会自动切换到 Neon。",
+      "右键口播稿即可通过公司账号生成 ElevenLabs 配音。"
     ]);
     // AURALIS_TUTORIAL_EMBED_START
     const AURALIS_TUTORIAL_DOCUMENT_BASE64 = [
@@ -9380,9 +9439,9 @@
       aura: '\u5207\u6362\u5230 Aura \u5916\u89c2',
       caelum: '\u5207\u6362\u5230 Caelum \u5916\u89c2'
     };
-    const LLM_MODELS = ['claude-fable-5.2', 'claude-sonnet-5-5', 'claude-opus-5-5', 'gemini-4-argon', 'deepseek-v4-1-flash-1017', 'aws-gpt-6.2-sol', 'kimi-k3-1-pro'];
+    const LLM_MODELS = ['claude-fable-5.2', 'claude-sonnet-5-5', 'claude-opus-5-5', 'gemini-4-neon', 'deepseek-v4-1-flash-1017', 'aws-gpt-6.2-sol', 'kimi-k3-1-pro'];
     const DEFAULT_COMPANY_LLM_MODEL = 'aws-gpt-6.2-sol';
-    const COMPANY_LLM_MODEL_ALIASES = { 'claude-opus-4-8': 'claude-opus-5-5', 'deepseek-v4-pro': 'deepseek-v4-1-flash-1017', 'gemini-3.8-flash': 'gemini-4-argon', 'gemini-3.1-pro-preview': 'gemini-4-argon', 'gpt-5.5': 'aws-gpt-6.2-sol', 'gpt-6.1-sol': 'aws-gpt-6.2-sol', 'gpt-6.2-sol': 'aws-gpt-6.2-sol', 'kimi-k3-260716': 'kimi-k3-1-pro' };
+    const COMPANY_LLM_MODEL_ALIASES = { 'claude-opus-4-8': 'claude-opus-5-5', 'deepseek-v4-pro': 'deepseek-v4-1-flash-1017', 'gemini-4-argon': 'gemini-4-neon', 'gemini-3.8-flash': 'gemini-4-neon', 'gemini-3.1-pro-preview': 'gemini-4-neon', 'gpt-5.5': 'aws-gpt-6.2-sol', 'gpt-6.1-sol': 'aws-gpt-6.2-sol', 'gpt-6.2-sol': 'aws-gpt-6.2-sol', 'kimi-k3-260716': 'kimi-k3-1-pro' };
     const LOCAL_CODEX_MODELS = ['local-codex/app-server'];
     const LEGACY_LOCAL_CODEX_MODELS = new Set(['local-codex/gpt-5.5']);
     const CHAT_TEMPERATURE_UNSUPPORTED_MODELS = new Set(['claude-opus-4-8', 'aws-gpt-6.2-sol', 'kimi-k3-1-pro']);
@@ -9394,16 +9453,16 @@
       { value: 'inherit', label: '跟随 Codex 配置' }
     ];
     const ANALYSIS_MODELS = ['gemini-3.8-flash', 'gemini-3.1-pro-preview', 'gemini-3-pro-preview'];
-    const IMAGE_MODELS = ['rg-gpt-image-2', 'rg-nano-banana-2', 'rg-nano-banana-pro', 'ws-gpt-image-2.5-flare', 'ws-gpt-image-2.5-sunburst', 'ws-gpt-image-2', 'ws-nano-banana-pro', 'ws-flux-2-max', 'ws-krea-v2-large', 'ws-midjourney'];
+    const IMAGE_MODELS = ['rg-gpt-image-2', 'rg-nano-banana-2', 'rg-nano-banana-pro', 'ws-gpt-image-2.6-flare', 'ws-gpt-image-2.6-sunburst', 'rg-nano-banana-3', 'ws-flux-2-max', 'ws-krea-v2-large', 'ws-midjourney'];
     const VIDEO_MODELS = [
       'rg-seedance-2-fast',
       'rg-seedance-2',
       'rg-seedance-2.5',
-      'rg-wavesdance-2',
+      'rg-happywan',
       'rg-wavesdance-2.5',
       'ws-seedance-2.5',
       'ws-kling-4.0',
-      'ws-seedance-2-fast',
+      'ws-wan-3.0-prime',
       'ws-seedance-2',
       'ws-minimax-h3',
       'ws-gemini-omni-1.1-flash'
@@ -9435,10 +9494,9 @@
       'rg-gpt-image-2': 'RG/GI2',
       'rg-nano-banana-2': 'RG/NB2',
       'rg-nano-banana-pro': 'RG/NBP',
-      'ws-gpt-image-2.5-flare': 'WS/GIF',
-      'ws-gpt-image-2.5-sunburst': 'WS/GIS',
-      'ws-gpt-image-2': 'WS/GI2',
-      'ws-nano-banana-pro': 'WS/NBP',
+      'ws-gpt-image-2.6-flare': 'WS/GIF',
+      'ws-gpt-image-2.6-sunburst': 'WS/GIS',
+      'rg-nano-banana-3': 'RG/NB3',
       'ws-flux-2-max': 'WS/F2M',
       'ws-cosmos-3-super': 'WS/C3S',
       'ws-krea-v2-large': 'WS/K2L',
@@ -9449,24 +9507,45 @@
       'rg-seedance-2.5': 'RG/S2.5',
       'rg-seedance-2-fast': 'RG/S2F',
       'rg-seedance-2': 'RG/S2',
-      'rg-wavesdance-2': 'RG/WSD2',
+      'rg-happywan': 'RG/HW',
       'rg-wavesdance-2.5': 'RG/WSD2.5',
       'ws-seedance-2.5': 'WS/S2.5',
       'ws-kling-4.0': 'WS/K4',
-      'ws-seedance-2-fast': 'WS/S2F',
+      'ws-wan-3.0-prime': 'WS/W3P',
       'ws-seedance-2': 'WS/S2',
       'ws-minimax-h3': 'WS/H3',
       'ws-gemini-omni-1.1-flash': 'WS/Omni 1.1F'
     });
+    const REPLACED_MEDIA_MODELS = {
+      'ws-gpt-image-2': 'ws-gpt-image-2.6-sunburst',
+      'ws-nano-banana-pro': 'rg-nano-banana-3',
+      'rg-wavesdance-2': 'rg-wavesdance-2.5',
+      'ws-seedance-2-fast': 'ws-seedance-2',
+      'ws-gpt-image-2.5-sunburst': 'ws-gpt-image-2.6-sunburst',
+      'ws-gpt-image-2.5-flare': 'ws-gpt-image-2.6-flare'
+    };
     const IMAGE_MODEL_REGISTRY = {
-      'ws-gpt-image-2.5-sunburst': { provider: 'wavespeed', endpointModel: 'openai/gpt-image-2.5-sunburst/text-to-image', editEndpointModel: 'openai/gpt-image-2.5-sunburst/edit', bodyKind: 'gpt-image-2.5', imageModes: ['text', 'reference', 'edit'], maxImageInputs: 16 },
-      'openai/gpt-image-2.5-sunburst': { provider: 'wavespeed', endpointModel: 'openai/gpt-image-2.5-sunburst/text-to-image', editEndpointModel: 'openai/gpt-image-2.5-sunburst/edit', bodyKind: 'gpt-image-2.5', imageModes: ['text', 'reference', 'edit'], maxImageInputs: 16, canonical: 'ws-gpt-image-2.5-sunburst' },
-      'openai/gpt-image-2.5-sunburst/text-to-image': { provider: 'wavespeed', endpointModel: 'openai/gpt-image-2.5-sunburst/text-to-image', editEndpointModel: 'openai/gpt-image-2.5-sunburst/edit', bodyKind: 'gpt-image-2.5', imageModes: ['text', 'reference', 'edit'], maxImageInputs: 16, canonical: 'ws-gpt-image-2.5-sunburst' },
-      'openai/gpt-image-2.5-sunburst/edit': { provider: 'wavespeed', endpointModel: 'openai/gpt-image-2.5-sunburst/text-to-image', editEndpointModel: 'openai/gpt-image-2.5-sunburst/edit', bodyKind: 'gpt-image-2.5', imageModes: ['text', 'reference', 'edit'], maxImageInputs: 16, canonical: 'ws-gpt-image-2.5-sunburst' },
-      'ws-gpt-image-2.5-flare': { provider: 'wavespeed', endpointModel: 'openai/gpt-image-2.5-flare/text-to-image', editEndpointModel: 'openai/gpt-image-2.5-flare/edit', bodyKind: 'gpt-image-2.5', imageModes: ['text', 'reference', 'edit'], maxImageInputs: 16 },
-      'openai/gpt-image-2.5-flare': { provider: 'wavespeed', endpointModel: 'openai/gpt-image-2.5-flare/text-to-image', editEndpointModel: 'openai/gpt-image-2.5-flare/edit', bodyKind: 'gpt-image-2.5', imageModes: ['text', 'reference', 'edit'], maxImageInputs: 16, canonical: 'ws-gpt-image-2.5-flare' },
-      'openai/gpt-image-2.5-flare/text-to-image': { provider: 'wavespeed', endpointModel: 'openai/gpt-image-2.5-flare/text-to-image', editEndpointModel: 'openai/gpt-image-2.5-flare/edit', bodyKind: 'gpt-image-2.5', imageModes: ['text', 'reference', 'edit'], maxImageInputs: 16, canonical: 'ws-gpt-image-2.5-flare' },
-      'openai/gpt-image-2.5-flare/edit': { provider: 'wavespeed', endpointModel: 'openai/gpt-image-2.5-flare/text-to-image', editEndpointModel: 'openai/gpt-image-2.5-flare/edit', bodyKind: 'gpt-image-2.5', imageModes: ['text', 'reference', 'edit'], maxImageInputs: 16, canonical: 'ws-gpt-image-2.5-flare' },
+      'ws/gpt-image-2.6-sunburst/text-to-image': { canonical: 'ws-gpt-image-2.6-sunburst' },
+      'ws/gpt-image-2.6-sunburst/edit': { canonical: 'ws-gpt-image-2.6-sunburst' },
+      'ws/gpt-image-2.6-flare/text-to-image': { canonical: 'ws-gpt-image-2.6-flare' },
+      'ws/gpt-image-2.6-flare/edit': { canonical: 'ws-gpt-image-2.6-flare' },
+      'google/nano-banana-3/text-to-image': { canonical: 'rg-nano-banana-3' },
+      'google/nano-banana-3/edit': { canonical: 'rg-nano-banana-3' },
+      'rg-nano-banana-3': { provider: 'company', transport: 'aigc', endpointModel: 'google/nano-banana-3/text-to-image', editEndpointModel: 'google/nano-banana-3/edit', bodyKind: 'nano-banana-3', imageModes: ['text', 'reference', 'edit'], maxImageInputs: 14, imageResolutions: ['1080', '2k', '4k', '8k'] },
+      'ws-gpt-image-2.6-sunburst': { provider: 'wavespeed', transport: 'aigc', endpointModel: 'ws/gpt-image-2.6-sunburst/text-to-image', editEndpointModel: 'ws/gpt-image-2.6-sunburst/edit', bodyKind: 'gpt-image-2.6', imageModes: ['text', 'reference', 'edit'], maxImageInputs: 16 },
+      'openai/gpt-image-2.5-sunburst': { canonical: 'ws-gpt-image-2.6-sunburst' },
+      'openai/gpt-image-2.5-sunburst/edit': { canonical: 'ws-gpt-image-2.6-sunburst' },
+      'openai/gpt-image-2.5-sunburst/text-to-image': { canonical: 'ws-gpt-image-2.6-sunburst' },
+      'openai/gpt-image-2.6-sunburst': { canonical: 'ws-gpt-image-2.6-sunburst' },
+      'openai/gpt-image-2.6-sunburst/edit': { canonical: 'ws-gpt-image-2.6-sunburst' },
+      'openai/gpt-image-2.6-sunburst/text-to-image': { canonical: 'ws-gpt-image-2.6-sunburst' },
+      'ws-gpt-image-2.6-flare': { provider: 'wavespeed', transport: 'aigc', endpointModel: 'ws/gpt-image-2.6-flare/text-to-image', editEndpointModel: 'ws/gpt-image-2.6-flare/edit', bodyKind: 'gpt-image-2.6', imageModes: ['text', 'reference', 'edit'], maxImageInputs: 16 },
+      'openai/gpt-image-2.5-flare': { canonical: 'ws-gpt-image-2.6-flare' },
+      'openai/gpt-image-2.5-flare/edit': { canonical: 'ws-gpt-image-2.6-flare' },
+      'openai/gpt-image-2.5-flare/text-to-image': { canonical: 'ws-gpt-image-2.6-flare' },
+      'openai/gpt-image-2.6-flare': { canonical: 'ws-gpt-image-2.6-flare' },
+      'openai/gpt-image-2.6-flare/edit': { canonical: 'ws-gpt-image-2.6-flare' },
+      'openai/gpt-image-2.6-flare/text-to-image': { canonical: 'ws-gpt-image-2.6-flare' },
       'rg-seedream-5-pro': { provider: 'company', endpoint: 'images', requestModel: 'doubao-seedream-5-0-pro-260628', bodyKind: 'seedream', imageInputField: 'image', maxImageInputs: 10, imageResolutions: ['1080', '2k'] },
       'rg-gpt-image-2': { provider: 'company', endpoint: 'images', editEndpoint: 'images', requestModel: 'gpt-image-2' },
       'rg-nano-banana-2': { provider: 'company', endpoint: 'chat', requestModel: 'gemini-3.1-flash-image' },
@@ -9478,13 +9557,11 @@
       'gemini-3.1-flash-image-preview': { provider: 'company', endpoint: 'chat', requestModel: 'gemini-3.1-flash-image', canonical: 'rg-nano-banana-2' },
       'gemini-3-pro-image-preview': { provider: 'company', endpoint: 'chat', requestModel: 'gemini-3-pro-image', canonical: 'rg-nano-banana-pro' },
       'doubao-seedream-5-0-pro-260628': { provider: 'company', endpoint: 'images', requestModel: 'doubao-seedream-5-0-pro-260628', bodyKind: 'seedream', imageInputField: 'image', maxImageInputs: 10, imageResolutions: ['1080', '2k'], canonical: 'rg-seedream-5-pro' },
-      'ws-gpt-image-2': { provider: 'wavespeed', endpointModel: 'openai/gpt-image-2/text-to-image', editEndpointModel: 'openai/gpt-image-2/edit', bodyKind: 'gpt-image' },
-      'ws-nano-banana-pro': { provider: 'wavespeed', endpointModel: 'google/nano-banana-pro/text-to-image', editEndpointModel: 'google/nano-banana-pro/edit', bodyKind: 'generic-image' },
-      'openai/gpt-image-2/text-to-image': { provider: 'wavespeed', endpointModel: 'openai/gpt-image-2/text-to-image', editEndpointModel: 'openai/gpt-image-2/edit', bodyKind: 'gpt-image' },
-      'openai/gpt-image-2/edit': { provider: 'wavespeed', endpointModel: 'openai/gpt-image-2/edit', editEndpointModel: 'openai/gpt-image-2/edit', bodyKind: 'gpt-image', canonical: 'ws-gpt-image-2' },
-      'google/nano-banana-pro/text-to-image': { provider: 'wavespeed', endpointModel: 'google/nano-banana-pro/text-to-image', editEndpointModel: 'google/nano-banana-pro/edit', bodyKind: 'generic-image', canonical: 'ws-nano-banana-pro' },
-      'google/nano-banana-pro/edit': { provider: 'wavespeed', endpointModel: 'google/nano-banana-pro/edit', editEndpointModel: 'google/nano-banana-pro/edit', bodyKind: 'generic-image', canonical: 'ws-nano-banana-pro' },
-      'google/gemini-3-pro-image/text-to-image': { provider: 'wavespeed', endpointModel: 'google/gemini-3-pro-image/text-to-image', editEndpointModel: 'google/nano-banana-pro/edit', bodyKind: 'generic-image', canonical: 'ws-nano-banana-pro' },
+      'openai/gpt-image-2/text-to-image': { canonical: 'ws-gpt-image-2.6-sunburst' },
+      'openai/gpt-image-2/edit': { canonical: 'ws-gpt-image-2.6-sunburst' },
+      'google/nano-banana-pro/text-to-image': { canonical: 'rg-nano-banana-3' },
+      'google/nano-banana-pro/edit': { canonical: 'rg-nano-banana-3' },
+      'google/gemini-3-pro-image/text-to-image': { canonical: 'rg-nano-banana-3' },
       'ws-flux-2-max': { provider: 'wavespeed', endpointModel: 'wavespeed-ai/flux-2-max/text-to-image', referenceEndpointModel: 'wavespeed-ai/flux-2-max/edit', editEndpointModel: 'wavespeed-ai/flux-2-max/edit', bodyKind: 'flux-2-max', imageModes: ['text', 'reference', 'edit'], maxImageInputs: 3, imageResolutions: ['1080'] },
       'wavespeed-ai/flux-2-max/text-to-image': { provider: 'wavespeed', endpointModel: 'wavespeed-ai/flux-2-max/text-to-image', referenceEndpointModel: 'wavespeed-ai/flux-2-max/edit', editEndpointModel: 'wavespeed-ai/flux-2-max/edit', bodyKind: 'flux-2-max', imageModes: ['text', 'reference', 'edit'], maxImageInputs: 3, imageResolutions: ['1080'], canonical: 'ws-flux-2-max' },
       'wavespeed-ai/flux-2-max/edit': { provider: 'wavespeed', endpointModel: 'wavespeed-ai/flux-2-max/text-to-image', referenceEndpointModel: 'wavespeed-ai/flux-2-max/edit', editEndpointModel: 'wavespeed-ai/flux-2-max/edit', bodyKind: 'flux-2-max', imageModes: ['text', 'reference', 'edit'], maxImageInputs: 3, imageResolutions: ['1080'], canonical: 'ws-flux-2-max' },
@@ -9530,6 +9607,8 @@
       maxReferenceImages: 10, maxReferenceVideos: 5, maxReferenceAudios: 3, maxReferenceInputs: 15
     });
     const VIDEO_MODEL_REGISTRY = {
+      'rg-happywan': { provider: 'company', transport: 'aigc', family: 'happywan', videoModes: ['text', 'image', 'reference', 'edit', 'extend'], videoResolutions: SEEDANCE25_VIDEO_RESOLUTIONS, videoAspectRatios: SEEDANCE25_VIDEO_ASPECT_RATIOS, durationMin: 2, durationMax: 45, maxReferenceImages: 50, maxReferenceVideos: 10, maxReferenceAudios: 10 },
+      'ws-wan-3.0-prime': { provider: 'wavespeed', family: 'wan3-prime', endpointModel: 'alibaba/wan-3.0-prime/image-to-video', imageEndpointModel: 'alibaba/wan-3.0-prime/image-to-video', textEndpointModel: 'alibaba/wan-3.0-prime/text-to-video', referenceEndpointModel: 'alibaba/wan-3.0-prime/reference-to-video', videoModes: ['text', 'image', 'reference'], videoResolutions: SEEDANCE25_VIDEO_RESOLUTIONS, videoAspectRatios: ['16:9', '9:16', '1:1', '4:3', '3:4'], durationMin: 2, durationMax: 30, maxReferenceImages: 10, maxReferenceVideos: 5, maxReferenceAudios: 5 },
       'ws-kling-4.0': KLING_4_VIDEO_CONFIG,
       'kwaivgi/kling-v4.0/text-to-video': { ...KLING_4_VIDEO_CONFIG, canonical: 'ws-kling-4.0' },
       'kwaivgi/kling-v4.0/image-to-video': { ...KLING_4_VIDEO_CONFIG, canonical: 'ws-kling-4.0' },
@@ -9544,20 +9623,18 @@
       'rg-seedance-2.5': { provider: 'company', transport: 'aigc', requestModel: 'doubao-seedance-2-5-260628', bodyKind: 'doubao-seedance', family: 'seedance2.5', videoModes: ['text', 'image', 'reference', 'edit', 'extend'], videoResolutions: ['720p', '1080p'], videoAspectRatios: SEEDANCE25_VIDEO_ASPECT_RATIOS, durationMin: SEEDANCE2_DURATION_MIN, durationMax: SEEDANCE25_DURATION_MAX },
       'rg-seedance-2-fast': { provider: 'company', hidden: true, requestModel: 'ws-seedance-2.0-fast-image-to-video', textRequestModel: 'ws-seedance-2.0-fast-text-to-video', videoEditRequestModel: 'ws-seedance-2.0-fast-video-edit', family: 'seedance2-fast' },
       'rg-seedance-2': { provider: 'company', transport: 'aigc', videoModes: ['text', 'image', 'reference'], videoResolutions: ['720p', '1080p'], videoAspectRatios: SEEDANCE25_VIDEO_ASPECT_RATIOS, requestModel: 'ws-seedance-2.0-image-to-video', textRequestModel: 'ws-seedance-2.0-text-to-video', videoEditRequestModel: 'ws-seedance-2.0-video-edit', family: 'seedance2', maxReferenceImages: 9, maxReferenceVideos: 3, maxReferenceAudios: 3 },
-      'rg-wavesdance-2': { provider: 'company', transport: 'aigc', family: 'seedance2', videoModes: ['text', 'image', 'reference', 'edit', 'extend'], videoResolutions: ['480p', '720p', '1080p', '4k'], videoAspectRatios: SEEDANCE25_VIDEO_ASPECT_RATIOS, durationMin: SEEDANCE2_DURATION_MIN, durationMax: SEEDANCE2_DURATION_MAX },
       'rg-wavesdance-2.5': { provider: 'company', transport: 'aigc', family: 'seedance2.5', videoModes: ['text', 'image', 'reference', 'edit', 'extend'], videoResolutions: ['480p', '720p', '1080p', '4k'], videoAspectRatios: SEEDANCE25_VIDEO_ASPECT_RATIOS, durationMin: SEEDANCE2_DURATION_MIN, durationMax: SEEDANCE25_DURATION_MAX },
       'ws-seedance-2.5': { provider: 'wavespeed', endpointModel: 'bytedance/seedance-2.5/image-to-video', textEndpointModel: 'bytedance/seedance-2.5/text-to-video', editEndpointModel: 'bytedance/seedance-2.5/video-edit', extendEndpointModel: 'bytedance/seedance-2.5/video-extend', family: 'seedance2.5', videoModes: ['text', 'image', 'reference', 'edit', 'extend'], videoResolutions: SEEDANCE25_VIDEO_RESOLUTIONS, videoAspectRatios: SEEDANCE25_VIDEO_ASPECT_RATIOS, durationMin: SEEDANCE2_DURATION_MIN, durationMax: SEEDANCE25_DURATION_MAX },
-      'ws-seedance-2-fast': { provider: 'wavespeed', endpointModel: 'bytedance/seedance-2.0-fast/image-to-video', textEndpointModel: 'bytedance/seedance-2.0-fast/text-to-video', editEndpointModel: 'bytedance/seedance-2.0-fast/video-edit', family: 'seedance2-fast' },
       'ws-seedance-2': { provider: 'wavespeed', endpointModel: 'bytedance/seedance-2.0/image-to-video', textEndpointModel: 'bytedance/seedance-2.0/text-to-video', editEndpointModel: 'bytedance/seedance-2.0/video-edit', family: 'seedance2' },
       'ws-minimax-h3': { provider: 'wavespeed', endpointModel: 'wavespeed-ai/minimax-h3/image-to-video', imageEndpointModel: 'wavespeed-ai/minimax-h3/image-to-video', textEndpointModel: 'wavespeed-ai/minimax-h3/text-to-video', referenceEndpointModel: 'wavespeed-ai/minimax-h3/reference-to-video', family: 'minimax-h3', videoModes: ['text', 'image', 'reference'], videoResolutions: ['480p', '768p'], videoAspectRatios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9', '9:21'], durationMin: 5, durationMax: 15, maxReferenceImages: 9, maxReferenceVideos: 3 },
-      'ws-seedance-2.0-fast-image-to-video': { provider: 'wavespeed', endpointModel: 'bytedance/seedance-2.0-fast/image-to-video', textEndpointModel: 'bytedance/seedance-2.0-fast/text-to-video', editEndpointModel: 'bytedance/seedance-2.0-fast/video-edit', family: 'seedance2-fast', canonical: 'ws-seedance-2-fast' },
-      'ws-seedance-2.0-fast-text-to-video': { provider: 'wavespeed', endpointModel: 'bytedance/seedance-2.0-fast/text-to-video', imageEndpointModel: 'bytedance/seedance-2.0-fast/image-to-video', editEndpointModel: 'bytedance/seedance-2.0-fast/video-edit', family: 'seedance2-fast', canonical: 'ws-seedance-2-fast' },
+      'ws-seedance-2.0-fast-image-to-video': { canonical: 'ws-seedance-2' },
+      'ws-seedance-2.0-fast-text-to-video': { canonical: 'ws-seedance-2' },
       'ws-seedance-2.0-image-to-video': { provider: 'wavespeed', endpointModel: 'bytedance/seedance-2.0/image-to-video', textEndpointModel: 'bytedance/seedance-2.0/text-to-video', editEndpointModel: 'bytedance/seedance-2.0/video-edit', family: 'seedance2', canonical: 'ws-seedance-2' },
       'ws-seedance-2.0-text-to-video': { provider: 'wavespeed', endpointModel: 'bytedance/seedance-2.0/text-to-video', imageEndpointModel: 'bytedance/seedance-2.0/image-to-video', editEndpointModel: 'bytedance/seedance-2.0/video-edit', family: 'seedance2', canonical: 'ws-seedance-2' },
       'bytedance/seedance-2.0/image-to-video': { provider: 'wavespeed', endpointModel: 'bytedance/seedance-2.0/image-to-video', textEndpointModel: 'bytedance/seedance-2.0/text-to-video', editEndpointModel: 'bytedance/seedance-2.0/video-edit', family: 'seedance2', canonical: 'ws-seedance-2' },
       'bytedance/seedance-2.0/text-to-video': { provider: 'wavespeed', endpointModel: 'bytedance/seedance-2.0/text-to-video', imageEndpointModel: 'bytedance/seedance-2.0/image-to-video', editEndpointModel: 'bytedance/seedance-2.0/video-edit', family: 'seedance2', canonical: 'ws-seedance-2' },
       'bytedance/seedance-2.0/video-edit': { provider: 'wavespeed', endpointModel: 'bytedance/seedance-2.0/video-edit', textEndpointModel: 'bytedance/seedance-2.0/text-to-video', editEndpointModel: 'bytedance/seedance-2.0/video-edit', family: 'seedance2', canonical: 'ws-seedance-2' },
-      'bytedance/seedance-2.0-fast/video-edit': { provider: 'wavespeed', endpointModel: 'bytedance/seedance-2.0-fast/video-edit', textEndpointModel: 'bytedance/seedance-2.0-fast/text-to-video', editEndpointModel: 'bytedance/seedance-2.0-fast/video-edit', family: 'seedance2-fast', canonical: 'ws-seedance-2-fast' },
+      'bytedance/seedance-2.0-fast/video-edit': { canonical: 'ws-seedance-2' },
       'wavespeed-ai/minimax-h3/image-to-video': { provider: 'wavespeed', endpointModel: 'wavespeed-ai/minimax-h3/image-to-video', imageEndpointModel: 'wavespeed-ai/minimax-h3/image-to-video', textEndpointModel: 'wavespeed-ai/minimax-h3/text-to-video', referenceEndpointModel: 'wavespeed-ai/minimax-h3/reference-to-video', family: 'minimax-h3', videoModes: ['text', 'image', 'reference'], videoResolutions: ['480p', '768p'], videoAspectRatios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9', '9:21'], durationMin: 5, durationMax: 15, maxReferenceImages: 9, maxReferenceVideos: 3, canonical: 'ws-minimax-h3' },
       'wavespeed-ai/minimax-h3/text-to-video': { provider: 'wavespeed', endpointModel: 'wavespeed-ai/minimax-h3/image-to-video', imageEndpointModel: 'wavespeed-ai/minimax-h3/image-to-video', textEndpointModel: 'wavespeed-ai/minimax-h3/text-to-video', referenceEndpointModel: 'wavespeed-ai/minimax-h3/reference-to-video', family: 'minimax-h3', videoModes: ['text', 'image', 'reference'], videoResolutions: ['480p', '768p'], videoAspectRatios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9', '9:21'], durationMin: 5, durationMax: 15, maxReferenceImages: 9, maxReferenceVideos: 3, canonical: 'ws-minimax-h3' },
       'wavespeed-ai/minimax-h3/reference-to-video': { provider: 'wavespeed', endpointModel: 'wavespeed-ai/minimax-h3/image-to-video', imageEndpointModel: 'wavespeed-ai/minimax-h3/image-to-video', textEndpointModel: 'wavespeed-ai/minimax-h3/text-to-video', referenceEndpointModel: 'wavespeed-ai/minimax-h3/reference-to-video', family: 'minimax-h3', videoModes: ['text', 'image', 'reference'], videoResolutions: ['480p', '768p'], videoAspectRatios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9', '9:21'], durationMin: 5, durationMax: 15, maxReferenceImages: 9, maxReferenceVideos: 3, canonical: 'ws-minimax-h3' },
@@ -9573,10 +9650,9 @@
       'rg-nano-banana-2': 'RG / Nano Banana 2',
       'rg-nano-banana-flash': 'RG / Nano Banana 2',
       'rg-nano-banana-pro': 'RG / Nano Banana Pro',
-      'ws-gpt-image-2.5-flare': 'WS / GPT Image 2.5 Flare',
-      'ws-gpt-image-2.5-sunburst': 'WS / GPT Image 2.5 Sunburst',
-      'ws-gpt-image-2': 'WS / GPT Image 2',
-      'ws-nano-banana-pro': 'WS / Nano Banana Pro',
+      'ws-gpt-image-2.6-flare': 'WS / GPT Image 2.6 Flare',
+      'ws-gpt-image-2.6-sunburst': 'WS / GPT Image 2.6 Sunburst',
+      'rg-nano-banana-3': 'RG / Nano Banana 3',
       'ws-flux-2-max': 'WS / Flux 2 Max',
       'ws-cosmos-3-super': 'WS / Cosmos 3 Super',
       'ws-krea-v2-large': 'WS / Krea V2 Large',
@@ -9585,9 +9661,9 @@
       'rg-seedance-2.5': 'RG / Seedance 2.5',
       'rg-seedance-2-fast': 'RG / Seedance 2 Fast',
       'rg-seedance-2': 'RG / Seedance 2',
-      'rg-wavesdance-2': 'RG/ wavesdance 2',
+      'rg-happywan': 'RG / HappyWan',
       'rg-wavesdance-2.5': 'RG/ wavesdance 2.5',
-      'ws-seedance-2-fast': 'WS / Seedance 2 Fast',
+      'ws-wan-3.0-prime': 'WS / Wan 3.0 Prime',
       'ws-seedance-2': 'WS / Seedance 2',
       'ws-seedance-2.5': 'WS / Seedance 2.5',
       'ws-minimax-h3': 'WS / MiniMax H3',
@@ -9595,12 +9671,19 @@
       'ws-gemini-omni-1.1-flash': 'WS / Gemini Omni 1.1 Flash'
     };
     const MODEL_ALIASES = Object.freeze({
-      gis: 'ws-gpt-image-2.5-sunburst',
-      wsgis: 'ws-gpt-image-2.5-sunburst',
-      gptimage25sunburst: 'ws-gpt-image-2.5-sunburst',
-      gif: 'ws-gpt-image-2.5-flare',
-      wsgif: 'ws-gpt-image-2.5-flare',
-      gptimage25flare: 'ws-gpt-image-2.5-flare',
+      gis: 'ws-gpt-image-2.6-sunburst',
+      wsgis: 'ws-gpt-image-2.6-sunburst',
+      gptimage26sunburst: 'ws-gpt-image-2.6-sunburst',
+      happywan: 'rg-happywan',
+      rghw: 'rg-happywan',
+      wan30prime: 'ws-wan-3.0-prime',
+      wsw3p: 'ws-wan-3.0-prime',
+      nanobanana3: 'rg-nano-banana-3',
+      nb3: 'rg-nano-banana-3',
+      rgnb3: 'rg-nano-banana-3',
+      gif: 'ws-gpt-image-2.6-flare',
+      wsgif: 'ws-gpt-image-2.6-flare',
+      gptimage26flare: 'ws-gpt-image-2.6-flare',
       sd5p: 'rg-seedream-5-pro',
       seedream5: 'rg-seedream-5-pro',
       seedream50pro: 'rg-seedream-5-pro',
@@ -10332,8 +10415,8 @@
         elevenLabsVoiceId: '',
         llmModel: DEFAULT_COMPANY_LLM_MODEL,
         analysisModel: 'gemini-3.8-flash',
-        imageModel: 'ws-gpt-image-2',
-        videoModel: 'ws-seedance-2-fast',
+        imageModel: 'ws-gpt-image-2.6-sunburst',
+        videoModel: 'ws-seedance-2',
         musicModel: 'mureka-ai/mureka-v9/generate-bgm',
         aspectRatio: '9:16',
         duration: 5,
@@ -12751,9 +12834,10 @@
     function canonicalModelValue(model) {
       const value = String(model || '').trim();
       const normalized = MODEL_ALIASES[value] || MODEL_ALIASES[modelAliasKey(value)] || value;
-      return IMAGE_MODEL_REGISTRY[normalized]?.canonical
+      const canonical = IMAGE_MODEL_REGISTRY[normalized]?.canonical
         || VIDEO_MODEL_REGISTRY[normalized]?.canonical
         || normalized;
+      return REPLACED_MEDIA_MODELS[canonical] || canonical;
     }
 
     function modelAliasKey(value) {
@@ -12816,6 +12900,12 @@
       return normalizeLocalCodexReasoningEffort($('localCodexReasoningSelect')?.value || state.settings.localCodexReasoningEffort);
     }
 
+    function updateSettingsDurationRange() {
+      const range = videoDurationRange($('settingsVideoSelect').value);
+      $('durationInput').min = String(range.min);
+      $('durationInput').max = String(range.max);
+    }
+
     function syncSettingsMediaModelOptionsFromForm() {
       const previewSettings = state.settings;
       fillSelect($('settingsImageSelect'), activeImageModels(previewSettings), $('settingsImageSelect').value || state.settings.imageModel);
@@ -12851,7 +12941,8 @@
       $('elevenLabsVoiceIdInput').value = state.settings.elevenLabsVoiceId || '';
       $('musicModelInput').value = state.settings.musicModel || MUSIC_MODELS[0];
       $('aspectSelect').value = state.settings.aspectRatio;
-      $('durationInput').max = String(videoDurationMaximum(state.settings.videoModel));
+      updateSettingsDurationRange();
+      $('settingsVideoSelect').onchange = updateSettingsDurationRange;
       $('durationInput').value = state.settings.duration;
       $('preferenceInput').value = state.settings.preferences;
       $('notificationEnabledInput').checked = !!state.settings.notificationsEnabled;
@@ -16256,6 +16347,8 @@
         : '';
       const imageGenerateTargets = generationTargetsForContext(node.id, 'image');
       const videoGenerateTargets = generationTargetsForContext(node.id, 'video');
+      const generateSpeechAction = node.role === 'spokenScript' && node.content?.trim() && !embeddedCanvasHost
+        ? '<button type="button" data-menu-action="generateSpeech">生成口播音频</button>' : '';
       const generateImagesAction = imageGenerateTargets.length > 1
         ? `<button type="button" data-menu-action="generateImages">并发生成图片 (${imageGenerateTargets.length})</button>`
         : '';
@@ -16276,7 +16369,7 @@
       const disconnectInputAction = `<button type="button" data-menu-action="disconnectInputs">取消输入连接${inputLinkCount ? ` (${inputLinkCount})` : ''}</button>`;
       const disconnectOutputAction = `<button type="button" data-menu-action="disconnectOutputs">取消输出连接${outputLinkCount ? ` (${outputLinkCount})` : ''}</button>`;
       const hasSubmenus = !!(bulkConfigAction || outpaintAction);
-      const extraActionHeight = 34 + (reviewGroupAction ? 34 : 0) + (retryAction ? 34 : 0) + (annotationAction ? 34 : 0) + (frameCutAction ? 34 : 0) + (autoFrameCutAction ? 34 : 0) + (upscaleAction ? 34 : 0) + (reversePromptAction ? 34 : 0) + (generateImagesAction ? 34 : 0) + (generateVideosAction ? 34 : 0) + (styleTestAction ? 34 : 0) + (bulkConfigAction ? 34 : 0) + (outpaintAction ? 34 : 0);
+      const extraActionHeight = 34 + (reviewGroupAction ? 34 : 0) + (retryAction ? 34 : 0) + (annotationAction ? 34 : 0) + (frameCutAction ? 34 : 0) + (autoFrameCutAction ? 34 : 0) + (upscaleAction ? 34 : 0) + (reversePromptAction ? 34 : 0) + (generateSpeechAction ? 34 : 0) + (generateImagesAction ? 34 : 0) + (generateVideosAction ? 34 : 0) + (styleTestAction ? 34 : 0) + (bulkConfigAction ? 34 : 0) + (outpaintAction ? 34 : 0);
       const { x, y } = clampContextMenuPoint(menu.x, menu.y, hasSubmenus ? 528 : 196, 300 + extraActionHeight);
       return `<div class="context-menu ${hasSubmenus ? 'has-submenus' : ''}" style="left:${x}px;top:${y}px" data-context-menu data-menu-type="astra" data-menu-id="${escapeHtml(node.id)}">
         <div class="context-menu-title">${escapeHtml(node.title)}</div>
@@ -16291,6 +16384,7 @@
         ${disconnectInputAction}
         ${disconnectOutputAction}
         ${styleTestAction}
+        ${generateSpeechAction}
         ${generateImagesAction}
         ${generateVideosAction}
         ${retryAction}
@@ -16638,6 +16732,7 @@
       if (action === 'saveLibrary') return saveNodeToLibrary(id);
       if (action === 'selectReviewGroup') return selectReviewGroup(actionData.reviewGroup);
       if (action === 'saveSelectionLibrary') return saveSelectedNodesToLibrary();
+      if (action === 'generateSpeech') return generateSpokenAudio(id);
       if (action === 'generateImages') return generateForContextSelection(id, 'image');
       if (action === 'generateVideos') return generateForContextSelection(id, 'video');
       if (action === 'outpaintFixed') return createFixedOutpaintFromContext(id, actionData.outpaintRatio);
@@ -16715,9 +16810,9 @@
     function outpaintModelForSource(source) {
       const raw = String(source?.model || source?.generation?.model || source?.meta?.model || '').trim();
       const model = canonicalModelValue(raw);
-      if (mediaModelConfig(model, 'image').bodyKind === 'gpt-image-2.5') return model;
+      if (mediaModelConfig(model, 'image').bodyKind === 'gpt-image-2.6') return model;
       if (/gpt-image-2/i.test(raw) || /gpt-image-2/i.test(model)) {
-        return mediaModelProvider(model, 'image') === 'wavespeed' ? 'ws-gpt-image-2' : 'rg-gpt-image-2';
+        return mediaModelProvider(model, 'image') === 'wavespeed' ? 'ws-gpt-image-2.6-sunburst' : 'rg-gpt-image-2';
       }
       return OUTPAINT_DEFAULT_MODEL;
     }
@@ -26223,6 +26318,7 @@
       return uniqueIds([
         result?.id,
         ...arrayFrom(result?.astraIds),
+        ...arrayFrom(result?.meta?.imageBatchNodeIds),
         ...arrayFrom(result?.result?.astraIds)
       ].map(String).filter(Boolean));
     }
@@ -30154,15 +30250,12 @@
       if (!state.settings.apiKey) throw new Error('请先在设置里填写公司 API Key；素材理解需要通过公司 API 调用 Gemini。');
     }
 
-    function requireElevenLabsKey() {
-      if (!state.settings.elevenLabsApiKey) throw new Error('请先在设置里填写 ElevenLabs API Key。');
-      if (!state.settings.elevenLabsVoiceId) throw new Error('请先在设置里填写 ElevenLabs Voice ID。');
-    }
-
     function mediaModelConfig(model, kind) {
       const value = String(model || '').trim();
       const registry = kind === 'video' ? VIDEO_MODEL_REGISTRY : IMAGE_MODEL_REGISTRY;
-      if (registry[value]) return registry[value];
+      const canonical = canonicalModelValue(value);
+      if (registry[value]?.provider) return registry[value];
+      if (registry[canonical]) return registry[canonical];
       if (kind === 'image' && (value.startsWith('ws-') || /\/(?:text-to-image|image-to-image|edit)$/i.test(value))) {
         return { provider: 'wavespeed', endpointModel: value.replace(/^ws-/, ''), bodyKind: 'generic-image' };
       }
@@ -30634,6 +30727,42 @@
       return generateImageFromPromptPick(promptPick, { manageAgentStatus: true });
     }
 
+    function cacheImageOutputs(nodeId, media, model) {
+      const urls = media.urls?.length ? media.urls : [media.url];
+      return Promise.all(urls.map(url => cacheMediaAsset(nodeId, url, (url === media.url ? media.mime : mediaFromUrl(url, 'image').mime) || 'image/png', {
+        waveSpeedTemporary: shouldUseWaveSpeedMedia(model, 'image')
+      })));
+    }
+
+    function addImageBatchCandidates(primary, additional, run, project) {
+      const ids = [primary.id];
+      if (!additional.length || nodeById(primary.id, project) !== primary) return ids;
+      const promptId = primary.meta.promptNodeId || primary.generation?.promptNodeId || primary.meta.sourcePromptAstraId;
+      const prompt = nodeById(promptId, project);
+      const official = nodeById(primary.meta.candidateOfNodeId, project) || primary;
+      const sourceMeta = Object.fromEntries(Object.entries(primary.meta).filter(([key]) =>
+        key.startsWith('sourcePrompt') || key === 'generatedFromOlderPromptVersion'));
+      additional.forEach((cached, index) => {
+        const id = primary.id + '-mj-' + (index + 2);
+        ids.push(id);
+        if (nodeById(id, project)) return;
+        const candidate = addNode({
+          id, type: 'image', family: 'Sol', role: 'genImage', title: '候选图片', status: 'completed',
+          assetState: 'candidate', model: primary.model, generation: primary.generation, sequence: primary.sequence,
+          content: primary.content, summary: primary.summary, assetUrl: cached.assetUrl, displayUrl: cached.displayUrl, mime: cached.mime,
+          meta: { ...sourceMeta, ...cached.meta, promptNodeId: promptId, sourceNodeId: promptId,
+            prompt: primary.meta.prompt, promptKey: primary.meta.promptKey, sourceImageNodeId: primary.generation?.sourceImageNodeId || '',
+            candidateOfNodeId: official.id },
+          ...generatedMediaPositionForPrompt(prompt, official, 'image', { project }), placement: 'avoid', select: false
+        }, project);
+        if (prompt) addAstraLink(prompt.id, candidate.id, { relation: 'input', inputRole: 'prompt', actionRunId: run?.id, project });
+        addAstraLink(candidate.id, official.id, { relation: 'candidate_of', inputRole: 'none', visualStyle: 'dashed', actionRunId: run?.id, project });
+      });
+      updateNode(primary.id, { meta: { imageBatchNodeIds: ids.slice(1) } }, project);
+      if (run) run.outputTargets = ids.map(astraId => ({ astraId, role: 'genImage' }));
+      return ids;
+    }
+
     async function generateImageFromPromptPick(promptPick, options = {}) {
       const project = options.project || projectContainingNode(promptPick.targetNodeId) || projectContainingNode(promptPick.nodeId) || currentProject();
       const prompt = promptPick.text;
@@ -30696,9 +30825,7 @@
         }
         const media = await generateImageAsset(model, executionPrompt, resolvedExecution, node.id, project);
         if (!media.url) throw new Error(`模型未返回可识别的图片 URL 或 data URI。${mediaResponseShapeHint(media.raw)}`);
-        const cached = await cacheMediaAsset(node.id, media.url, media.mime || 'image/png', {
-          waveSpeedTemporary: shouldUseWaveSpeedMedia(model, 'image')
-        });
+        const [cached, ...additional] = await cacheImageOutputs(node.id, media, model);
         updateNode(node.id, {
           status: 'completed',
           assetUrl: cached.assetUrl,
@@ -30710,8 +30837,9 @@
           meta: { prompt, promptNodeId: promptPick.nodeId, sourceNodeId: promptPick.nodeId, sourceImageNodeId: resolvedExecution.sourceImageNodeId || '', promptKey: promptPick.promptKey, candidateOfNodeId: official?.id || '', ...cached.meta, ...generationPromptSourceMeta(promptSnapshot, project), ...(media.workbenchMeta || {}) }
         }, project);
         if (official) addAstraLink(node.id, official.id, { relation: 'candidate_of', inputRole: 'none', visualStyle: 'dashed', actionRunId: run?.id, project });
+        const astraIds = addImageBatchCandidates(node, additional, run, project);
         addActivity('image', '图片生成完成', 'ok', {}, project);
-        finishActionRun(run, 'completed', { astraIds: [node.id], summary: assetState === 'candidate' ? '候选图片已生成' : '正式图片已生成' }, project);
+        finishActionRun(run, 'completed', { astraIds, summary: astraIds.length > 1 ? `已生成 ${astraIds.length} 张图片` : assetState === 'candidate' ? '候选图片已生成' : '正式图片已生成' }, project);
         return nodeById(node.id, project);
       } catch (error) {
         updateNode(node.id, { status: 'failed', error: error.message }, project);
@@ -31024,21 +31152,33 @@
       aigcUploads.set(key, { at: Date.now(), promise });
       try { return await promise; } catch (error) { aigcUploads.delete(key); throw error; }
     }
-    async function buildAigcVideoSpec(model, prompt, execution = null, project = currentProject()) {
+    async function buildAigcVideoSpec(model, prompt, execution = null, project = currentProject(), build = CompanyAigc.specification) {
       const settings = mediaSettingsForExecution(execution, project), refs = videoReferenceNodesForExecution(execution, project);
       const audioNodes = (execution?.referenceAudioNodeIds || []).map(id => nodeById(id, project)).filter(Boolean);
-      const mode = refs.editVideo ? 'edit' : refs.extendVideo ? 'extend' : 'text';
+      const mode = refs.editVideo || execution?.mode === 'video_edit' ? 'edit' : refs.extendVideo || execution?.mode === 'video_extend' ? 'extend' : 'text';
       const input = { prompt, mode, resolution: settings.videoResolution, aspectRatio: settings.videoAspectRatio,
         duration: videoDurationForMediaSettings(settings, model), first: refs.first?.id, last: refs.last?.id, source: (refs.editVideo || refs.extendVideo)?.id,
         images: refs.refs.map(n => n.id), videos: refs.referenceVideos.map(n => n.id), audios: audioNodes.map(n => n.id) };
-      CompanyAigc.specification(model, input); // Reject unsupported combinations before uploading anything.
+      if (model === 'rg-happywan' || model === 'ws-wan-3.0-prime') {
+        const durations = nodes => nodes.map(knownVideoDurationSeconds).filter(seconds => seconds > 0);
+        CompanyAigc.validateWanDurations(model, 'video', durations([...refs.referenceVideos, refs.editVideo, refs.extendVideo].filter(Boolean)), input.duration);
+        CompanyAigc.validateWanDurations(model, 'audio', durations(audioNodes), input.duration);
+      }
+      build(model, input); // Reject unsupported combinations before uploading anything.
       const urls = new Map();
       for (const node of [refs.first, refs.last, refs.editVideo, refs.extendVideo, ...refs.refs, ...refs.referenceVideos, ...audioNodes].filter(Boolean))
         if (!urls.has(node.id)) urls.set(node.id, await aigcReferenceUrl(node, project));
       for (const key of ['first', 'last', 'source']) input[key] = urls.get(input[key]);
       for (const key of ['images', 'videos', 'audios']) input[key] = input[key].map(id => urls.get(id));
-      return CompanyAigc.specification(model, input);
+      return build(model, input);
     }
+    function completedAigcMedia(response, kind, multiImage) {
+      const result = CompanyAigc.task(response).result;
+      const urls = multiImage ? CompanyAigc.imageOutputUrls(result) : [];
+      const media = urls.length ? mediaFromUrl(urls[0], kind) : mediaFromStructuredValue(result || CompanyAigc.media(response), kind);
+      return multiImage && media.url ? { ...media, urls: urls.length ? urls : [media.url] } : media;
+    }
+
     // After a page closes the provider still owns the job. Only reconcile stored receipts.
     function resumeSavedMediaTasks() {
       if (window.top !== window.self || embeddedCanvasHost) return;
@@ -31062,7 +31202,8 @@
             if (current() && !aigcRuns.has(project.id + ':' + node.id)) {
               try {
                 const task = node.meta.aigcTask;
-                const response = task.state === 'completed' && task.url ? null : await aigcClient.query(id);
+                const multiImage = node.type === 'image' && mediaModelConfig(task.model || node.model, 'image').bodyKind === 'midjourney';
+                const response = task.state === 'completed' && task.url && (!multiImage || task.urls) ? null : await aigcClient.query(id);
                 if (!current()) continue;
                 const status = response ? CompanyAigc.status(response) : 'completed';
                 const run = project.actionRuns?.findLast(r => ['running', 'failed'].includes(r.status) && r.outputTargets?.length === 1 && r.outputTargets[0].astraId === node.id);
@@ -31072,13 +31213,16 @@
                   finishActionRun(run, 'failed', { error, astraIds: [node.id] }, project);
                 } else if (status === 'completed') {
                   const kind = node.type === 'video' ? 'video' : node.type === 'image' ? 'image' : 'audio';
-                  const media = response ? mediaFromStructuredValue(CompanyAigc.task(response).result || CompanyAigc.media(response), kind) : mediaFromUrl(task.url, kind);
+                  const media = response ? completedAigcMedia(response, kind, multiImage) : { ...mediaFromUrl(task.url, kind), urls: task.urls };
                   if (!mediaMatchesPreferred(media, kind)) continue;
-                  const cached = await cacheMediaAsset(node.id, media.url, media.mime);
+                  const [cached, ...additional] = multiImage
+                    ? await cacheImageOutputs(node.id, media, task.model || node.model)
+                    : [await cacheMediaAsset(node.id, media.url, media.mime)];
                   if (!current() || !cached.mime?.startsWith(kind + '/')) continue;
                   updateNode(node.id, { status: 'completed', error: '', progressText: '', summary: '已取回生成结果', assetUrl: cached.assetUrl,
-                    displayUrl: cached.displayUrl, mime: cached.mime, meta: { ...cached.meta, aigcTask: { ...task, state: 'completed', url: media.url } } }, project);
-                  finishActionRun(run, 'completed', { astraIds: [node.id], summary: '已取回生成结果' }, project);
+                    displayUrl: cached.displayUrl, mime: cached.mime, meta: { ...cached.meta, aigcTask: { ...task, state: 'completed', url: media.url, ...(media.urls ? { urls: media.urls } : {}) } } }, project);
+                  const astraIds = additional.length ? addImageBatchCandidates(node, additional, run, project) : [node.id];
+                  finishActionRun(run, 'completed', { astraIds, summary: '已取回生成结果' }, project);
                 } else continue;
                 await saveState({ quiet: true, layoutOnly: true });
               } catch (_) { continue; } // Keep the receipt across a transient connection or storage failure.
@@ -31116,7 +31260,10 @@
       };
       if (record && ['submitting', 'submission_unknown'].includes(record.state) && !record.id)
         throw new Error('这条任务提交结果不明，请先在多媒体平台核对任务，避免重复生成。');
-      if (record?.state === 'completed' && record.url) return { ...mediaFromUrl(record.url, kind), raw: '' };
+      const multiImage = kind === 'image' && mediaModelConfig(record?.model || model, kind).bodyKind === 'midjourney';
+      if (record?.state === 'completed' && record.url && (!multiImage || record.urls)) {
+        return { ...mediaFromUrl(record.url, kind), urls: record.urls, raw: '' };
+      }
       await aigcClient.ready();
       if (!record?.id || record.state === 'failed') {
         const spec = await buildSpec(), body = await aigcClient.prepare(spec);
@@ -31140,11 +31287,9 @@
           throw new Error(CompanyAigc.task(response).error_message || '多媒体任务失败：' + status);
         }
         if (status === 'completed') {
-          const result = CompanyAigc.task(response).result;
-          const media = mediaFromStructuredValue(result || CompanyAigc.media(response), kind);
+          const media = completedAigcMedia(response, kind, multiImage);
           if (!media.url) throw new Error('任务完成但没有可用的素材地址：' + record.id);
-          const url = media.url;
-          await persist({ ...record, state: 'completed', url });
+          await persist({ ...record, state: 'completed', url: media.url, ...(media.urls ? { urls: media.urls } : {}) });
           return { ...media, raw: JSON.stringify(response) };
         }
         if (node) updateNode(node.id, { progressText: '已提交，正在生成 · ' + (status || '等待状态') }, project);
@@ -31630,7 +31775,7 @@
     function diagnoseImageConfig() {
       const model = state.settings.imageModel;
       if (!model) throw new Error('missing image model');
-      if (shouldUseWaveSpeedMedia(model, 'image')) {
+      if (shouldUseWaveSpeedMedia(model, 'image') || mediaModelConfig(model, 'image').transport === 'aigc') {
         if (aigcClient.auth.state !== 'valid') throw new Error('请先连接公司账号');
         const settings = starFlowMediaSettings();
         return `${modelDisplayLabel(model)} -> ${resolveWaveSpeedImageModel(model)}, aspect=${settings.imageAspectRatio}, resolution=${waveSpeedImageResolution(settings.imageResolution)}`;
@@ -31791,7 +31936,7 @@
       if (mode === 'edit' && config.editEndpointModel) return config.editEndpointModel;
       if (mode === 'reference' && config.referenceEndpointModel) return config.referenceEndpointModel;
       if (mode === 'reference' && config.editEndpointModel) return config.editEndpointModel;
-      return config.endpointModel || model || 'google/nano-banana-pro/text-to-image';
+      return config.endpointModel || model || IMAGE_MODEL_REGISTRY['ws-gpt-image-2.6-sunburst'].endpointModel;
     }
 
     function waveSpeedVideoExecutionMode(hasSourceImage, hasSourceVideo = false, hasReferences = false, mode = '') {
@@ -31933,21 +32078,12 @@
           ...(referenceImages[0] ? { sref: referenceImages[0] } : {})
         };
       }
-      if (config.bodyKind === 'gpt-image-2.5') {
+      if (config.transport === 'aigc') {
         const inputCount = imageInputNodeIdsForExecution(resolvedExecution).length + outpaintReferenceDataUrlsForExecution(resolvedExecution).length;
         if (inputCount > config.maxImageInputs) throw new Error(`${modelDisplayLabel(model)} 最多支持 ${config.maxImageInputs} 张输入图片。`);
         if (executionMode !== 'text' && !inputCount) throw new Error(`${modelDisplayLabel(model)} 的${executionMode === 'edit' ? '改图' : '参考图生图'}需要至少一张输入图片。`);
         const images = executionMode === 'text' ? [] : await waveSpeedImageInputUrlsForExecution(resolvedExecution, project);
-        return {
-          prompt,
-          ...(images.length ? { images } : {}),
-          aspect_ratio: mediaSettings.imageAspectRatio,
-          resolution: waveSpeedImageResolution(mediaSettings.imageResolution),
-          quality: 'medium',
-          output_format: 'png',
-          enable_sync_mode: false,
-          enable_base64_output: false
-        };
+        return CompanyAigc.imageParams(config, prompt, mediaSettings.imageAspectRatio, mediaSettings.imageResolution, images);
       }
       if (config.bodyKind === 'flux-2-max') {
         const inputCount = imageInputNodeIdsForExecution(resolvedExecution).length + outpaintReferenceDataUrlsForExecution(resolvedExecution).length;
@@ -32006,8 +32142,11 @@
     }
 
     function waveSpeedImageGeneration(model, prompt, resolvedExecution = null, nodeId = '', project = currentProject()) {
-      return aigcGeneration(model, 'image', nodeId, project, async () => CompanyAigc.waveSpeedSpec(
-        resolveWaveSpeedImageModel(model, resolvedExecution), await buildWaveSpeedImageBody(model, prompt, resolvedExecution, project)));
+      return aigcGeneration(model, 'image', nodeId, project, async () => {
+        const config = mediaModelConfig(model, 'image');
+        const body = await buildWaveSpeedImageBody(model, prompt, resolvedExecution, project);
+        return config.transport === 'aigc' ? CompanyAigc.imageSpec(config, body) : CompanyAigc.waveSpeedSpec(resolveWaveSpeedImageModel(model, resolvedExecution), body);
+      });
     }
 
     function knownVideoDurationSeconds(node) {
@@ -32066,6 +32205,10 @@
       const mode = resolvedExecution?.mode || (references.editVideo ? 'video_edit' : references.extendVideo ? 'video_extend' : references.first ? 'image_to_video' : 'text_to_video');
       const config = mediaModelConfig(model, 'video');
 
+      if (config.family === 'wan3-prime') {
+        const request = await buildAigcVideoSpec(model, prompt, resolvedExecution, project, CompanyAigc.wanRequest);
+        return { endpointModel: request.endpoint, body: request.body };
+      }
       if (config.bodyKind === 'kling4') {
         const audioNodes = (resolvedExecution?.referenceAudioNodeIds || []).map(id => nodeById(id, project)).filter(Boolean);
         const media = node => node ? { url: node.id, duration: knownVideoDurationSeconds(node) } : undefined;
@@ -32248,30 +32391,24 @@
         CompanyAigc.waveSpeedSpec(model, { prompt, number_of_songs: 1, output_format: 'mp3' }));
     }
 
-    async function elevenLabsSpeechWithTimestamps(text, options = {}) {
-      requireElevenLabsKey();
-      const url = new URL(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(state.settings.elevenLabsVoiceId)}/with-timestamps`);
-      const outputFormat = options.outputFormat || 'mp3_44100_128';
-      if (outputFormat) url.searchParams.set('output_format', outputFormat);
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'xi-api-key': state.settings.elevenLabsApiKey
-        },
-        body: JSON.stringify({
-          text,
-          model_id: options.modelId || 'eleven_multilingual_v2',
-          voice_settings: options.voiceSettings || { stability: 0.45, similarity_boost: 0.8 }
-        })
-      });
-      const json = await responseJsonOrThrow(response, 'ElevenLabs with-timestamps');
-      if (!json.audio_base64) throw new Error('ElevenLabs response missing audio_base64.');
-      return {
-        url: `data:audio/mpeg;base64,${json.audio_base64}`,
-        mime: 'audio/mpeg',
-        raw: JSON.stringify({ ...json, audio_base64: `[omitted:${json.audio_base64.length} chars]` }, null, 2)
-      };
+    async function generateSpokenAudio(scriptId) {
+      const project = currentProject(), script = nodeById(scriptId, project);
+      if (script?.role !== 'spokenScript' || !script.content?.trim()) return;
+      const model = 'elevenlabs/eleven_multilingual_v2/tts-with-timestamps';
+      const params = { text: script.content.trim(), output_format: 'mp3_44100_128', stability: 0.45, similarity_boost: 0.8 };
+      if (state.settings.elevenLabsVoiceId) params.voice_id = state.settings.elevenLabsVoiceId;
+      const node = addNode({ family: 'Meteor', role: 'spokenAudio', type: 'spokenAudio', status: 'running', model,
+        title: '口播音频', progressText: '正在生成口播', placement: 'avoid', x: script.x + nodeWidth(script) + 60, y: script.y }, project);
+      addAstraLink(script.id, node.id, { relation: 'input', inputRole: 'prompt', project });
+      try {
+        const media = await aigcGeneration(model, 'audio', node.id, project, () => ({ model, category: 'text-to-audio', params }));
+        const cached = await cacheMediaAsset(node.id, media.url, media.mime);
+        updateNode(node.id, { status: 'completed', progressText: '', assetUrl: cached.assetUrl,
+          displayUrl: cached.displayUrl, mime: cached.mime, meta: cached.meta }, project);
+      } catch (error) {
+        updateNode(node.id, { status: 'failed', error: error.message, progressText: error.message }, project);
+      }
+      await saveState();
     }
 
     async function responseJsonOrThrow(response, label) {
@@ -32290,7 +32427,7 @@
 
     async function generateImageAsset(model, prompt, resolvedExecution = null, nodeId = '', project = currentProject()) {
       if (embeddedCanvasHost?.id === project.id && embeddedCanvasHost.generateImage) return embeddedCanvasHost.generateImage({model, prompt, execution: resolvedExecution, nodeId});
-      if (shouldUseWaveSpeedMedia(model, 'image')) return waveSpeedImageGeneration(model, prompt, resolvedExecution, nodeId, project);
+      if (shouldUseWaveSpeedMedia(model, 'image') || mediaModelConfig(model, 'image').transport === 'aigc') return waveSpeedImageGeneration(model, prompt, resolvedExecution, nodeId, project);
       if (hasImageInputsForExecution(resolvedExecution) && supportsExplicitImageEdit(model)) {
         try { return await imageEditGeneration(model, prompt, true, resolvedExecution, project); }
         catch (firstError) {

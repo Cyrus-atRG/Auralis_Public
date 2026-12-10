@@ -1,34 +1,37 @@
 {
   "schemaVersion": 2,
-  "releaseVersion": "Auralis v1.32",
-  "publishedAt": "2026-12-07T08:21:13.1020088Z",
+  "releaseVersion": "Auralis v1.33",
+  "publishedAt": "2026-12-10T03:52:25.6683745Z",
   "changelog": [
-    "从启动器连接公司账号，自由画布和短剧工作台共用授权，无需填写多媒体 Token。",
-    "本地参考图、音频和视频通过公司资源库上传。重新打开画布后，已提交的多媒体任务会按原任务 ID 自动取回结果。"
+    "新增 HappyWan、Nano Banana 3 和 Wan 3.0 Prime。",
+    "Midjourney 一次生成四个独立图片 Astra，可逐张预览、引用和导出。",
+    "GPT Image 的 Sunburst 和 Flare 从 2.5 升级至 2.6。模型列表移除了 WS/NBP、WS/GI2、RG/WSD2 和 WS/S2F。",
+    "主控 Gemini 4 Neon 替换 Argon，原先选择 Argon 的配置会自动切换到 Neon。",
+    "右键口播稿即可通过公司账号生成 ElevenLabs 配音。"
   ],
   "components": [
     {
       "id": "html",
-      "version": "Auralis v1.32",
+      "version": "Auralis v1.33",
       "url": "Auralis.html",
-      "size": 1900661,
-      "sha256": "b543ce0094adb6d9788247e5d0e594b6e88c5cecf0df8233b6adcb96a123283d",
+      "size": 1909162,
+      "sha256": "a6d85d79541cbf3238b5f86068f33c090acb85a3e66cd6f801a9ed208084ad42",
       "format": "file"
     },
     {
       "id": "runtime",
-      "version": "Auralis v1.32",
+      "version": "Auralis v1.33",
       "url": "auralis-runtime-windows-x64.zip",
-      "size": 34705425,
-      "sha256": "89eaa7cd5e26ca4fc9a9bed96f3a54521e0bb44dd4af303c5e11238eb7226211",
+      "size": 34706485,
+      "sha256": "c19dbbc5948004eba50dc0e549078182c38cc3b2c6b3f7249860150a8179c022",
       "format": "zip"
     },
     {
       "id": "controller-packs",
-      "version": "Auralis v1.32",
+      "version": "Auralis v1.33",
       "url": "auralis-controller-packs.zip",
       "size": 25836,
-      "sha256": "9d0be791b3f08d8c7a2524db066ed75cc2ad3c9fe155d50853d4b3ccd3f5adea",
+      "sha256": "abb5ff66840445b6596206f215bd26f5b7ffb9e87b45c36f1d39542502a2ddaa",
       "format": "zip"
     },
     {
@@ -36,7 +39,7 @@
       "version": "1.18.2",
       "url": "Auralis Launcher.exe",
       "size": 131072,
-      "sha256": "9d22307c13ffb2904b65c5a81acc5b52d29de5e86fd84d543de19952285f88f6",
+      "sha256": "6de4851d6b370e0a285760e1703fb2748517e61315a491b64075c4d2531293b1",
       "format": "file"
     }
   ]

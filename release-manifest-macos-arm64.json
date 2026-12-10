@@ -1,35 +1,38 @@
 {
   "schemaVersion": 2,
   "platform": "macos-arm64",
-  "releaseVersion": "Auralis v1.32",
-  "publishedAt": "2026-12-07T08:21:29.2388755Z",
+  "releaseVersion": "Auralis v1.33",
+  "publishedAt": "2026-12-10T03:52:33.7292794Z",
   "changelog": [
-    "从启动器连接公司账号，自由画布和短剧工作台共用授权，无需填写多媒体 Token。",
-    "本地参考图、音频和视频通过公司资源库上传。重新打开画布后，已提交的多媒体任务会按原任务 ID 自动取回结果。"
+    "新增 HappyWan、Nano Banana 3 和 Wan 3.0 Prime。",
+    "Midjourney 一次生成四个独立图片 Astra，可逐张预览、引用和导出。",
+    "GPT Image 的 Sunburst 和 Flare 从 2.5 升级至 2.6。模型列表移除了 WS/NBP、WS/GI2、RG/WSD2 和 WS/S2F。",
+    "主控 Gemini 4 Neon 替换 Argon，原先选择 Argon 的配置会自动切换到 Neon。",
+    "右键口播稿即可通过公司账号生成 ElevenLabs 配音。"
   ],
   "components": [
     {
       "id": "html",
-      "version": "Auralis v1.32",
+      "version": "Auralis v1.33",
       "url": "Auralis.html",
-      "size": 1900661,
-      "sha256": "b543ce0094adb6d9788247e5d0e594b6e88c5cecf0df8233b6adcb96a123283d",
+      "size": 1909162,
+      "sha256": "a6d85d79541cbf3238b5f86068f33c090acb85a3e66cd6f801a9ed208084ad42",
       "format": "file"
     },
     {
       "id": "runtime",
-      "version": "Auralis v1.32",
+      "version": "Auralis v1.33",
       "url": "auralis-runtime-macos-arm64.zip",
-      "size": 38878755,
-      "sha256": "bd1f69aedd6959fa8f941adb58a3b57cc473f77fcaee35a23397b937581ef779",
+      "size": 38879807,
+      "sha256": "69cbd8a93d851c8bd55c8a9b243823c4f7dc6d1962fe34ce0ed33d33006035b3",
       "format": "zip"
     },
     {
       "id": "controller-packs",
-      "version": "Auralis v1.32",
+      "version": "Auralis v1.33",
       "url": "auralis-controller-packs-macos-arm64.zip",
       "size": 28190,
-      "sha256": "43b8e2a0568148c00ec5154a9ec16029fd7bc82d9a4afd6ff00bbb0e5444fa18",
+      "sha256": "e022bfc36f3249613cba84cb31006cebda8159e09f88d2d9bbad5779076e7a64",
       "format": "zip"
     },
     {
@@ -37,7 +40,7 @@
       "version": "1.19.2",
       "url": "auralis-launcher-macos-arm64.zip",
       "size": 38899627,
-      "sha256": "0976fb6484544d32b6f510732369bac8780087ace862928485f4fdd703d9e314",
+      "sha256": "241a972840fb3889cac7536e36e9f3e89057991d2c9764e36491bbc909749176",
       "format": "zip",
       "executableSize": 176,
       "executableSha256": "359d8c2c004d7ceaa794a7df74c8fe1db60cd8b712f533e8df9ce7d979aa4da4",

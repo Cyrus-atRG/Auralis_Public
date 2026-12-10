@@ -1,35 +1,37 @@
 {
   "schemaVersion": 2,
-  "releaseVersion": "1.2.15",
-  "publishedAt": "2026-12-07T08:21:16.1638863Z",
+  "releaseVersion": "1.2.16",
+  "publishedAt": "2026-12-10T03:52:29.2691584Z",
   "changelog": [
-    "从旧版升级时，请先在启动器的「自由画布」页更新启动器，再更新短剧工作台。",
-    "在启动器或共享设置中连接公司账号，资产和片段生成共用授权。",
-    "本地参考图、音频和视频通过公司资源库上传，旧任务仍可按原任务 ID 查询。"
+    "新增 HappyWan、Nano Banana 3 和 Wan 3.0 Prime。",
+    "Midjourney 一次生成四个备选，可在资产卡里逐张选用或删除。",
+    "GPT Image 的 Sunburst 和 Flare 从 2.5 升级至 2.6。模型列表移除了 WS/NBP、WS/GI2、RG/WSD2 和 WS/S2F。",
+    "主控 Gemini 4 Neon 替换 Argon，原先选择 Argon 的配置会自动切换到 Neon。",
+    "ElevenLabs Key 留空即可使用公开音色库搜索和试听。共享设置已移除 WaveSpeed Key 输入项。"
   ],
   "components": [
     {
       "id": "html",
-      "version": "1.2.15",
+      "version": "1.2.16",
       "url": "AuralisDrama.html",
-      "size": 7101,
-      "sha256": "65a912ab70b95f6a909172e6f9befa948f3647d66f6e5d5623bfe2eda27600ca",
+      "size": 7263,
+      "sha256": "a26426b74f6e2b9af77f4a10166b7cb3d2278e8832308e0cde4a5ca0fdecd984",
       "format": "file"
     },
     {
       "id": "runtime",
-      "version": "1.2.15",
+      "version": "1.2.16",
       "url": "auralis-drama-runtime-windows-x64.zip",
-      "size": 35564139,
-      "sha256": "954a500f82a07717936e62eb1740beed661e70ba849a30648d51102d2f081c89",
+      "size": 35568848,
+      "sha256": "00c8e42b636727bddbeccda38da9dbc9979d866cbaabc5cd3e16c0d3b9f8ec7f",
       "format": "zip"
     },
     {
       "id": "controller-packs",
-      "version": "1.2.15",
+      "version": "1.2.16",
       "url": "auralis-drama-controller-packs.zip",
       "size": 25836,
-      "sha256": "9d0be791b3f08d8c7a2524db066ed75cc2ad3c9fe155d50853d4b3ccd3f5adea",
+      "sha256": "abb5ff66840445b6596206f215bd26f5b7ffb9e87b45c36f1d39542502a2ddaa",
       "format": "zip"
     }
   ]
