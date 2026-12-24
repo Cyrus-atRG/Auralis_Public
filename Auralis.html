@@ -5469,6 +5469,9 @@
   function imageParams(config, prompt, aspectRatio, resolution, images) {
     if (images.length > config.maxImageInputs) fail('最多支持 ' + config.maxImageInputs + ' 张输入图片');
     const size = resolution === '1080' ? '1k' : resolution;
+    if (config.bodyKind === 'seedream-v5.5') {
+      return { prompt, size: aspectRatio, resolution: size.toUpperCase(), output_format: 'png', ...(images.length ? { images } : {}) };
+    }
     const banana = config.bodyKind === 'nano-banana-3';
     return { prompt, aspect_ratio: aspectRatio, resolution: banana ? size.toUpperCase() : size,
       ...(!banana ? { quality: 'medium' } : {}), output_format: 'png', ...(images.length ? { images } : {}) };
@@ -7720,18 +7723,15 @@
     const AURA_TYPE_STANDARD = 'standard';
     const AURA_TYPE_THE_MOBS = 'the-mobs';
     const AURALIS_MCP_PREVIEW = false;
-    const AURALIS_VERSION = 'Auralis v1.33';
+    const AURALIS_VERSION = 'Auralis v1.34';
     const AURALIS_DISPLAY_VERSION = AURALIS_VERSION.replace(/^Auralis\s*/i, '');
     const AURALIS_UPDATE_CHECK_URL = 'https://raw.githubusercontent.com/Cyrus-atRG/Auralis_Public/main/Auralis.html';
     const AURALIS_UPDATE_CHECK_INTERVAL_MS = 2 * 60 * 60 * 1000;
     const AURALIS_UPDATE_INITIAL_DELAY_MS = 8 * 1000;
     const AURALIS_IGNORED_UPDATE_STORAGE_KEY = AURALIS_MCP_PREVIEW ? 'auralis.preview.ignoredUpdateVersion' : 'auralis.ignoredUpdateVersion';
     const AURALIS_CHANGELOG = Object.freeze([
-      "新增 HappyWan、Nano Banana 3 和 Wan 3.0 Prime。",
-      "Midjourney 一次生成四个独立图片 Astra，可逐张预览、引用和导出。",
-      "GPT Image 的 Sunburst 和 Flare 从 2.5 升级至 2.6。模型列表移除了 WS/NBP、WS/GI2、RG/WSD2 和 WS/S2F。",
-      "主控 Gemini 4 Neon 替换 Argon，原先选择 Argon 的配置会自动切换到 Neon。",
-      "右键口播稿即可通过公司账号生成 ElevenLabs 配音。"
+      "本地 Codex 支持 GPT-6.3-Astra",
+      "新增 seedream 5.5 生图模型"
     ]);
     // AURALIS_TUTORIAL_EMBED_START
     const AURALIS_TUTORIAL_DOCUMENT_BASE64 = [
@@ -9453,7 +9453,7 @@
       { value: 'inherit', label: '跟随 Codex 配置' }
     ];
     const ANALYSIS_MODELS = ['gemini-3.8-flash', 'gemini-3.1-pro-preview', 'gemini-3-pro-preview'];
-    const IMAGE_MODELS = ['rg-gpt-image-2', 'rg-nano-banana-2', 'rg-nano-banana-pro', 'ws-gpt-image-2.6-flare', 'ws-gpt-image-2.6-sunburst', 'rg-nano-banana-3', 'ws-flux-2-max', 'ws-krea-v2-large', 'ws-midjourney'];
+    const IMAGE_MODELS = ['rg-gpt-image-2', 'rg-nano-banana-2', 'rg-nano-banana-pro', 'ws-gpt-image-2.6-flare', 'ws-gpt-image-2.6-sunburst', 'rg-nano-banana-3', 'rg-seedream-v5.5', 'ws-flux-2-max', 'ws-krea-v2-large', 'ws-midjourney'];
     const VIDEO_MODELS = [
       'rg-seedance-2-fast',
       'rg-seedance-2',
@@ -9497,6 +9497,7 @@
       'ws-gpt-image-2.6-flare': 'WS/GIF',
       'ws-gpt-image-2.6-sunburst': 'WS/GIS',
       'rg-nano-banana-3': 'RG/NB3',
+      'rg-seedream-v5.5': 'RG/SD5.5',
       'ws-flux-2-max': 'WS/F2M',
       'ws-cosmos-3-super': 'WS/C3S',
       'ws-krea-v2-large': 'WS/K2L',
@@ -9519,6 +9520,7 @@
     const REPLACED_MEDIA_MODELS = {
       'ws-gpt-image-2': 'ws-gpt-image-2.6-sunburst',
       'ws-nano-banana-pro': 'rg-nano-banana-3',
+      'ws-seedream-v5.5': 'rg-seedream-v5.5',
       'rg-wavesdance-2': 'rg-wavesdance-2.5',
       'ws-seedance-2-fast': 'ws-seedance-2',
       'ws-gpt-image-2.5-sunburst': 'ws-gpt-image-2.6-sunburst',
@@ -9562,6 +9564,9 @@
       'google/nano-banana-pro/text-to-image': { canonical: 'rg-nano-banana-3' },
       'google/nano-banana-pro/edit': { canonical: 'rg-nano-banana-3' },
       'google/gemini-3-pro-image/text-to-image': { canonical: 'rg-nano-banana-3' },
+      'rg-seedream-v5.5': { provider: 'company', transport: 'aigc', endpointModel: 'bytedance/seedream-v5.5', editEndpointModel: 'bytedance/seedream-v5.5/edit', bodyKind: 'seedream-v5.5', imageModes: ['text', 'reference', 'edit'], maxImageInputs: 10, imageResolutions: ['1k', '1.5k', '2k'] },
+      'bytedance/seedream-v5.5': { canonical: 'rg-seedream-v5.5' },
+      'bytedance/seedream-v5.5/edit': { canonical: 'rg-seedream-v5.5' },
       'ws-flux-2-max': { provider: 'wavespeed', endpointModel: 'wavespeed-ai/flux-2-max/text-to-image', referenceEndpointModel: 'wavespeed-ai/flux-2-max/edit', editEndpointModel: 'wavespeed-ai/flux-2-max/edit', bodyKind: 'flux-2-max', imageModes: ['text', 'reference', 'edit'], maxImageInputs: 3, imageResolutions: ['1080'] },
       'wavespeed-ai/flux-2-max/text-to-image': { provider: 'wavespeed', endpointModel: 'wavespeed-ai/flux-2-max/text-to-image', referenceEndpointModel: 'wavespeed-ai/flux-2-max/edit', editEndpointModel: 'wavespeed-ai/flux-2-max/edit', bodyKind: 'flux-2-max', imageModes: ['text', 'reference', 'edit'], maxImageInputs: 3, imageResolutions: ['1080'], canonical: 'ws-flux-2-max' },
       'wavespeed-ai/flux-2-max/edit': { provider: 'wavespeed', endpointModel: 'wavespeed-ai/flux-2-max/text-to-image', referenceEndpointModel: 'wavespeed-ai/flux-2-max/edit', editEndpointModel: 'wavespeed-ai/flux-2-max/edit', bodyKind: 'flux-2-max', imageModes: ['text', 'reference', 'edit'], maxImageInputs: 3, imageResolutions: ['1080'], canonical: 'ws-flux-2-max' },
@@ -9653,6 +9658,7 @@
       'ws-gpt-image-2.6-flare': 'WS / GPT Image 2.6 Flare',
       'ws-gpt-image-2.6-sunburst': 'WS / GPT Image 2.6 Sunburst',
       'rg-nano-banana-3': 'RG / Nano Banana 3',
+      'rg-seedream-v5.5': 'RG / Seedream 5.5',
       'ws-flux-2-max': 'WS / Flux 2 Max',
       'ws-cosmos-3-super': 'WS / Cosmos 3 Super',
       'ws-krea-v2-large': 'WS / Krea V2 Large',
@@ -9698,6 +9704,11 @@
       nanobananaflash: 'rg-nano-banana-2',
       nbp: 'rg-nano-banana-pro',
       nanobananapro: 'rg-nano-banana-pro',
+      sd55: 'rg-seedream-v5.5',
+      rgsd55: 'rg-seedream-v5.5',
+      wssd55: 'rg-seedream-v5.5',
+      seedream55: 'rg-seedream-v5.5',
+      seedreamv55: 'rg-seedream-v5.5',
       f2m: 'ws-flux-2-max',
       flux2max: 'ws-flux-2-max',
       c3s: 'ws-cosmos-3-super',
@@ -16810,7 +16821,7 @@
     function outpaintModelForSource(source) {
       const raw = String(source?.model || source?.generation?.model || source?.meta?.model || '').trim();
       const model = canonicalModelValue(raw);
-      if (mediaModelConfig(model, 'image').bodyKind === 'gpt-image-2.6') return model;
+      if (['gpt-image-2.6', 'seedream-v5.5'].includes(mediaModelConfig(model, 'image').bodyKind)) return model;
       if (/gpt-image-2/i.test(raw) || /gpt-image-2/i.test(model)) {
         return mediaModelProvider(model, 'image') === 'wavespeed' ? 'ws-gpt-image-2.6-sunburst' : 'rg-gpt-image-2';
       }
@@ -16819,7 +16830,7 @@
 
     function outpaintResolutionForSource(source) {
       const existing = source?.generation?.mediaSettings?.imageResolution || source?.meta?.imageResolution;
-      if (PLANNER_IMAGE_RESOLUTIONS.includes(String(existing || ''))) return String(existing);
+      if (plannerImageResolutionOptions(outpaintModelForSource(source)).includes(String(existing || ''))) return String(existing);
       const width = Number(source?.meta?.imageWidth || source?.meta?.width || 0);
       const height = Number(source?.meta?.imageHeight || source?.meta?.height || 0);
       const maxSide = Math.max(width, height);
@@ -18225,7 +18236,7 @@
       closeAnnotationEditor();
       closeFrameCutPanel();
       const model = outpaintModelForSource(source);
-      const imageResolution = outpaintResolutionForSource(source);
+      const imageResolution = normalizePlannerImageResolution(outpaintResolutionForSource(source), model);
       state.outpaintEditor = {
         sourceNodeId,
         guideNodeId,
@@ -18310,6 +18321,10 @@
       return true;
     }
 
+    function outpaintResolutionOptions(editor) {
+      return plannerImageResolutionOptions(editor.model).map(value => `<option value="${escapeHtml(value)}" ${value === editor.imageResolution ? 'selected' : ''}>${escapeHtml(imageResolutionCompactLabel(value))}</option>`).join('');
+    }
+
     function renderOutpaintEditor() {
       const root = $('outpaintEditorRoot');
       if (!root) return;
@@ -18385,7 +18400,7 @@
               </label>
               <label>分辨率
                 <select data-outpaint-resolution>
-                  ${PLANNER_IMAGE_RESOLUTIONS.map(value => `<option value="${escapeHtml(value)}" ${value === editor.imageResolution ? 'selected' : ''}>${escapeHtml(imageResolutionCompactLabel(value))}</option>`).join('')}
+                  ${outpaintResolutionOptions(editor)}
                 </select>
               </label>
               <button class="primary-btn" type="button" data-outpaint-generate ${disabled}>生成</button>
@@ -18460,10 +18475,14 @@
         button.addEventListener('click', () => setOutpaintCanvasAspectRatio(button.dataset.outpaintAspect));
       });
       root.querySelector('[data-outpaint-model]')?.addEventListener('change', event => {
-        if (state.outpaintEditor) state.outpaintEditor.model = canonicalModelValue(event.target.value);
+        const editor = state.outpaintEditor;
+        if (!editor) return;
+        editor.model = canonicalModelValue(event.target.value);
+        editor.imageResolution = normalizePlannerImageResolution(editor.imageResolution, editor.model);
+        root.querySelector('[data-outpaint-resolution]').innerHTML = outpaintResolutionOptions(editor);
       });
       root.querySelector('[data-outpaint-resolution]')?.addEventListener('change', event => {
-        if (state.outpaintEditor) state.outpaintEditor.imageResolution = normalizePlannerImageResolution(event.target.value);
+        if (state.outpaintEditor) state.outpaintEditor.imageResolution = normalizePlannerImageResolution(event.target.value, state.outpaintEditor.model);
       });
       root.querySelector('[data-outpaint-prompt]')?.addEventListener('input', event => {
         if (state.outpaintEditor) state.outpaintEditor.prompt = event.target.value;
@@ -18868,7 +18887,7 @@
       const canvasWidth = Number(canvas.width) || 0;
       const canvasHeight = Number(canvas.height) || 0;
       const imageAspectRatio = plannerImageAspectRatioForSize(canvasWidth, canvasHeight);
-      const imageResolution = normalizePlannerImageResolution(editor.imageResolution);
+      const imageResolution = normalizePlannerImageResolution(editor.imageResolution, editor.model);
       const model = operationModelValue(editor.model, 'image');
       const promptText = String(editor.prompt || OUTPAINT_DEFAULT_PROMPT).trim() || OUTPAINT_DEFAULT_PROMPT;
       const dataUrl = canvas.toDataURL('image/png');
@@ -18918,7 +18937,7 @@
       const promptText = String(options.prompt || OUTPAINT_DEFAULT_PROMPT).trim() || OUTPAINT_DEFAULT_PROMPT;
       const model = operationModelValue(options.model || outpaintModelForSource(source), 'image');
       const imageAspectRatio = normalizePlannerImageAspectRatio(options.imageAspectRatio || outpaintAspectRatioForSource(source));
-      const imageResolution = normalizePlannerImageResolution(options.imageResolution || outpaintResolutionForSource(source));
+      const imageResolution = normalizePlannerImageResolution(options.imageResolution || outpaintResolutionForSource(source), model);
       const promptPoint = findFreePosition(defaultAstraWidth({ type: 'imagePrompt', role: 'imagePrompt' }), 260, guide.x + nodeWidth(guide) + gap, guide.y, { project });
       const prompt = addNode({
         type: 'imagePrompt',
@@ -19713,7 +19732,7 @@
         videoResolution: normalizePlannerVideoResolution(fields.videoResolution ?? fields.video_resolution),
         videoAspectRatio: normalizePlannerVideoAspectRatio(videoAspectInput, imageAspectRatio),
         imageAspectRatio,
-        imageResolution: normalizePlannerImageResolution(fields.imageResolution ?? fields.image_resolution ?? fields.resolution)
+        imageResolution: normalizePlannerImageResolution(fields.imageResolution ?? fields.image_resolution ?? fields.resolution, currentProject()?.runtime?.imageModel)
       };
     }
 
@@ -19778,6 +19797,7 @@
 
     function normalizePlannerImageResolution(value, model = '') {
       const options = model ? plannerImageResolutionOptions(model) : PLANNER_IMAGE_RESOLUTIONS;
+      if (String(value) === '1080' && options.includes('1k')) return '1k';
       return options.includes(String(value || '')) ? String(value) : (options.includes('2k') ? '2k' : options[0]);
     }
 
@@ -26358,7 +26378,7 @@
       if (imageAspect !== undefined) mediaSettings.imageAspectRatio = normalizePlannerImageAspectRatio(imageAspect);
       const videoModel = operationModelValue(payload.model, 'video');
       if (videoAspect !== undefined) mediaSettings.videoAspectRatio = normalizePlannerVideoAspectRatio(videoAspect, mediaSettings.imageAspectRatio, videoModel);
-      if (imageResolution !== undefined && imageResolution !== '') mediaSettings.imageResolution = normalizePlannerImageResolution(imageResolution);
+      if (imageResolution !== undefined && imageResolution !== '') mediaSettings.imageResolution = String(imageResolution);
       if (videoResolution !== undefined && videoResolution !== '') mediaSettings.videoResolution = normalizePlannerVideoResolution(videoResolution, operationModelValue(payload.model, 'video'));
       if (duration !== undefined) mediaSettings.segmentDurationSeconds = clampVideoDuration(duration, videoModel);
       return Object.keys(mediaSettings).length ? mediaSettings : null;
@@ -31778,7 +31798,7 @@
       if (shouldUseWaveSpeedMedia(model, 'image') || mediaModelConfig(model, 'image').transport === 'aigc') {
         if (aigcClient.auth.state !== 'valid') throw new Error('请先连接公司账号');
         const settings = starFlowMediaSettings();
-        return `${modelDisplayLabel(model)} -> ${resolveWaveSpeedImageModel(model)}, aspect=${settings.imageAspectRatio}, resolution=${waveSpeedImageResolution(settings.imageResolution)}`;
+        return `${modelDisplayLabel(model)} -> ${resolveWaveSpeedImageModel(model)}, aspect=${settings.imageAspectRatio}, resolution=${waveSpeedImageResolution(settings.imageResolution, model)}`;
       }
       if (!state.settings.apiKey) throw new Error('missing company API key for image generation');
       return `${modelDisplayLabel(model)} -> ${mediaModelRequestModel(model, 'image')}`;
@@ -31968,8 +31988,8 @@
       return videoDurationForMediaSettings(mediaSettingsForExecution(resolvedExecution, project), model);
     }
 
-    function waveSpeedImageResolution(value) {
-      const normalized = normalizePlannerImageResolution(value);
+    function waveSpeedImageResolution(value, model = '') {
+      const normalized = normalizePlannerImageResolution(value, model);
       if (normalized === '1080') return '1k';
       return normalized;
     }
@@ -32058,7 +32078,7 @@
 
     async function buildWaveSpeedImageBody(model, prompt, resolvedExecution = null, project = currentProject()) {
       const config = mediaModelConfig(model, 'image');
-      const mediaSettings = mediaSettingsForExecution(resolvedExecution, project);
+      const mediaSettings = mediaSettingsForExecution({ ...resolvedExecution, model }, project);
       const executionMode = waveSpeedImageExecutionMode(resolvedExecution);
       assertWaveSpeedImageModeSupported(model, config, executionMode);
       if (config.bodyKind === 'midjourney') {
@@ -32078,18 +32098,14 @@
           ...(referenceImages[0] ? { sref: referenceImages[0] } : {})
         };
       }
-      if (config.transport === 'aigc') {
+      if (config.transport === 'aigc' || config.bodyKind === 'flux-2-max') {
         const inputCount = imageInputNodeIdsForExecution(resolvedExecution).length + outpaintReferenceDataUrlsForExecution(resolvedExecution).length;
         if (inputCount > config.maxImageInputs) throw new Error(`${modelDisplayLabel(model)} 最多支持 ${config.maxImageInputs} 张输入图片。`);
         if (executionMode !== 'text' && !inputCount) throw new Error(`${modelDisplayLabel(model)} 的${executionMode === 'edit' ? '改图' : '参考图生图'}需要至少一张输入图片。`);
         const images = executionMode === 'text' ? [] : await waveSpeedImageInputUrlsForExecution(resolvedExecution, project);
-        return CompanyAigc.imageParams(config, prompt, mediaSettings.imageAspectRatio, mediaSettings.imageResolution, images);
-      }
-      if (config.bodyKind === 'flux-2-max') {
-        const inputCount = imageInputNodeIdsForExecution(resolvedExecution).length + outpaintReferenceDataUrlsForExecution(resolvedExecution).length;
-        if (inputCount > config.maxImageInputs) throw new Error(`${modelDisplayLabel(model)} 最多支持 ${config.maxImageInputs} 张输入图片。`);
-        if (executionMode !== 'text' && !inputCount) throw new Error(`${modelDisplayLabel(model)} 的${executionMode === 'edit' ? '改图' : '参考图生图'}需要至少一张输入图片。`);
-        const images = executionMode === 'text' ? [] : await waveSpeedImageInputUrlsForExecution(resolvedExecution, project);
+        if (config.transport === 'aigc') {
+          return CompanyAigc.imageParams(config, prompt, mediaSettings.imageAspectRatio, mediaSettings.imageResolution, images);
+        }
         return {
           prompt,
           ...(images.length ? { images } : {}),

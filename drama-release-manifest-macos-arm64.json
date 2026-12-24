@@ -1,39 +1,35 @@
 {
-  "schemaVersion": 2,
-  "platform": "macos-arm64",
-  "releaseVersion": "1.2.16",
-  "publishedAt": "2026-12-10T03:52:34.6545260Z",
-  "changelog": [
-    "新增 HappyWan、Nano Banana 3 和 Wan 3.0 Prime。",
-    "Midjourney 一次生成四个备选，可在资产卡里逐张选用或删除。",
-    "GPT Image 的 Sunburst 和 Flare 从 2.5 升级至 2.6。模型列表移除了 WS/NBP、WS/GI2、RG/WSD2 和 WS/S2F。",
-    "主控 Gemini 4 Neon 替换 Argon，原先选择 Argon 的配置会自动切换到 Neon。",
-    "ElevenLabs Key 留空即可使用公开音色库搜索和试听。共享设置已移除 WaveSpeed Key 输入项。"
-  ],
-  "components": [
-    {
-      "id": "html",
-      "version": "1.2.16",
-      "url": "AuralisDrama.html",
-      "size": 7263,
-      "sha256": "a26426b74f6e2b9af77f4a10166b7cb3d2278e8832308e0cde4a5ca0fdecd984",
-      "format": "file"
-    },
-    {
-      "id": "runtime",
-      "version": "1.2.16",
-      "url": "auralis-drama-runtime-macos-arm64.zip",
-      "size": 917783,
-      "sha256": "a165eb63e183e43d0f1f8df4070c30085743f8334571dc57ec99ab79567f44f0",
-      "format": "zip"
-    },
-    {
-      "id": "controller-packs",
-      "version": "1.2.16",
-      "url": "auralis-controller-packs-macos-arm64.zip",
-      "size": 28190,
-      "sha256": "e022bfc36f3249613cba84cb31006cebda8159e09f88d2d9bbad5779076e7a64",
-      "format": "zip"
-    }
-  ]
+    "schemaVersion":  2,
+    "platform":  "macos-arm64",
+    "releaseVersion":  "1.2.17",
+    "publishedAt":  "2026-12-24T09:14:36.1345809Z",
+    "changelog":  [
+                      "本地 Codex 支持 GPT-6.3-Astra"
+                  ],
+    "components":  [
+                       {
+                           "id":  "html",
+                           "version":  "1.2.17",
+                           "url":  "AuralisDrama.html",
+                           "size":  6830,
+                           "sha256":  "90fc93df514a349294843c0bf362a8c4ca0fd189d47022eb445590e3d5d77db5",
+                           "format":  "file"
+                       },
+                       {
+                           "id":  "runtime",
+                           "version":  "1.2.17",
+                           "url":  "auralis-drama-runtime-macos-arm64.zip",
+                           "size":  918417,
+                           "sha256":  "8beb6cf8709091d225e9ed86bd7af2fcda360058386af331641b6ef038af7e05",
+                           "format":  "zip"
+                       },
+                       {
+                           "id":  "controller-packs",
+                           "version":  "1.2.17",
+                           "url":  "auralis-controller-packs-macos-arm64.zip",
+                           "size":  28190,
+                           "sha256":  "d52355f330040d8a193746426d3f0dde9c24f996d22a36ffad7fa25c04c2db8b",
+                           "format":  "zip"
+                       }
+                   ]
 }
