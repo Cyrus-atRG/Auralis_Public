@@ -7723,15 +7723,14 @@
     const AURA_TYPE_STANDARD = 'standard';
     const AURA_TYPE_THE_MOBS = 'the-mobs';
     const AURALIS_MCP_PREVIEW = false;
-    const AURALIS_VERSION = 'Auralis v1.34';
+    const AURALIS_VERSION = 'Auralis v1.35';
     const AURALIS_DISPLAY_VERSION = AURALIS_VERSION.replace(/^Auralis\s*/i, '');
     const AURALIS_UPDATE_CHECK_URL = 'https://raw.githubusercontent.com/Cyrus-atRG/Auralis_Public/main/Auralis.html';
     const AURALIS_UPDATE_CHECK_INTERVAL_MS = 2 * 60 * 60 * 1000;
     const AURALIS_UPDATE_INITIAL_DELAY_MS = 8 * 1000;
     const AURALIS_IGNORED_UPDATE_STORAGE_KEY = AURALIS_MCP_PREVIEW ? 'auralis.preview.ignoredUpdateVersion' : 'auralis.ignoredUpdateVersion';
     const AURALIS_CHANGELOG = Object.freeze([
-      "本地 Codex 支持 GPT-6.3-Astra",
-      "新增 seedream 5.5 生图模型"
+      "修复本地 Codex 可能沿用旧版本，导致 GPT-6.3-Astra 调用失败的问题"
     ]);
     // AURALIS_TUTORIAL_EMBED_START
     const AURALIS_TUTORIAL_DOCUMENT_BASE64 = [

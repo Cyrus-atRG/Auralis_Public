@@ -1,34 +1,34 @@
 {
     "schemaVersion":  2,
     "platform":  "macos-arm64",
-    "releaseVersion":  "1.2.17",
-    "publishedAt":  "2026-12-24T09:14:36.1345809Z",
+    "releaseVersion":  "1.2.18",
+    "publishedAt":  "2026-12-24T09:39:12.6117832Z",
     "changelog":  [
-                      "本地 Codex 支持 GPT-6.3-Astra"
+                      "修复本地 Codex 可能沿用旧版本，导致 GPT-6.3-Astra 调用失败的问题"
                   ],
     "components":  [
                        {
                            "id":  "html",
-                           "version":  "1.2.17",
+                           "version":  "1.2.18",
                            "url":  "AuralisDrama.html",
-                           "size":  6830,
-                           "sha256":  "90fc93df514a349294843c0bf362a8c4ca0fd189d47022eb445590e3d5d77db5",
+                           "size":  6882,
+                           "sha256":  "0de0f5672a80fec6f0c2626bab968edc23591ad66e7537cfbba711cc3f3bcac8",
                            "format":  "file"
                        },
                        {
                            "id":  "runtime",
-                           "version":  "1.2.17",
+                           "version":  "1.2.18",
                            "url":  "auralis-drama-runtime-macos-arm64.zip",
-                           "size":  918417,
-                           "sha256":  "8beb6cf8709091d225e9ed86bd7af2fcda360058386af331641b6ef038af7e05",
+                           "size":  919345,
+                           "sha256":  "d5f1aed1a4241d0cca102143037021f61f18757ac89226e1ef176796b4f1fcd4",
                            "format":  "zip"
                        },
                        {
                            "id":  "controller-packs",
-                           "version":  "1.2.17",
+                           "version":  "1.2.18",
                            "url":  "auralis-controller-packs-macos-arm64.zip",
                            "size":  28190,
-                           "sha256":  "d52355f330040d8a193746426d3f0dde9c24f996d22a36ffad7fa25c04c2db8b",
+                           "sha256":  "272bcf07e58322e6c12b172d47045b1cef3d7bf153f89c47fb7e453b5ef02325",
                            "format":  "zip"
                        }
                    ]

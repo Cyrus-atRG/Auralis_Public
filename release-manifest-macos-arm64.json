@@ -1,35 +1,34 @@
 {
     "schemaVersion":  2,
     "platform":  "macos-arm64",
-    "releaseVersion":  "Auralis v1.34",
-    "publishedAt":  "2026-12-24T09:14:35.3545227Z",
+    "releaseVersion":  "Auralis v1.35",
+    "publishedAt":  "2026-12-24T09:39:11.8174069Z",
     "changelog":  [
-                      "本地 Codex 支持 GPT-6.3-Astra",
-                      "新增 seedream 5.5 生图模型"
+                      "修复本地 Codex 可能沿用旧版本，导致 GPT-6.3-Astra 调用失败的问题"
                   ],
     "components":  [
                        {
                            "id":  "html",
-                           "version":  "Auralis v1.34",
+                           "version":  "Auralis v1.35",
                            "url":  "Auralis.html",
-                           "size":  1909791,
-                           "sha256":  "0bb98f6ee52736a4d81f208064d7d91b33ae129fac29e13bd2975175c4ef47ca",
+                           "size":  1909801,
+                           "sha256":  "b69044e1d7f7cce58eb9537c7a91db4e5b610a0456d16d9f763fc5ff5eef6400",
                            "format":  "file"
                        },
                        {
                            "id":  "runtime",
-                           "version":  "Auralis v1.34",
+                           "version":  "Auralis v1.35",
                            "url":  "auralis-runtime-macos-arm64.zip",
-                           "size":  38880968,
-                           "sha256":  "7cdf6872accc11f7818a883a2664d589007ce27782ebf6239997cfe80764f2d1",
+                           "size":  38881802,
+                           "sha256":  "d7bf9d2b0f5db3199262208e816f2904c8be20ac7cd77164f776d7f4960a41a1",
                            "format":  "zip"
                        },
                        {
                            "id":  "controller-packs",
-                           "version":  "Auralis v1.34",
+                           "version":  "Auralis v1.35",
                            "url":  "auralis-controller-packs-macos-arm64.zip",
                            "size":  28190,
-                           "sha256":  "d52355f330040d8a193746426d3f0dde9c24f996d22a36ffad7fa25c04c2db8b",
+                           "sha256":  "272bcf07e58322e6c12b172d47045b1cef3d7bf153f89c47fb7e453b5ef02325",
                            "format":  "zip"
                        },
                        {
@@ -37,7 +36,7 @@
                            "version":  "1.19.3",
                            "url":  "auralis-launcher-macos-arm64.zip",
                            "size":  38899688,
-                           "sha256":  "fe67ea91534cc885db4b1c70db9f830637115de181e306f09519761d4e11cc37",
+                           "sha256":  "d92e60a8b4ab8fca066be3c804c9137ad186d497eea29cd754f46a05b970c4b3",
                            "format":  "zip",
                            "executableSize":  176,
                            "executableSha256":  "359d8c2c004d7ceaa794a7df74c8fe1db60cd8b712f533e8df9ce7d979aa4da4",

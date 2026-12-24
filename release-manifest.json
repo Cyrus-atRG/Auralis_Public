@@ -1,34 +1,33 @@
 {
     "schemaVersion":  2,
-    "releaseVersion":  "Auralis v1.34",
-    "publishedAt":  "2026-12-24T09:14:18.2896510Z",
+    "releaseVersion":  "Auralis v1.35",
+    "publishedAt":  "2026-12-24T09:38:54.6435569Z",
     "changelog":  [
-                      "本地 Codex 支持 GPT-6.3-Astra",
-                      "新增 seedream 5.5 生图模型"
+                      "修复本地 Codex 可能沿用旧版本，导致 GPT-6.3-Astra 调用失败的问题"
                   ],
     "components":  [
                        {
                            "id":  "html",
-                           "version":  "Auralis v1.34",
+                           "version":  "Auralis v1.35",
                            "url":  "Auralis.html",
-                           "size":  1909791,
-                           "sha256":  "0bb98f6ee52736a4d81f208064d7d91b33ae129fac29e13bd2975175c4ef47ca",
+                           "size":  1909801,
+                           "sha256":  "b69044e1d7f7cce58eb9537c7a91db4e5b610a0456d16d9f763fc5ff5eef6400",
                            "format":  "file"
                        },
                        {
                            "id":  "runtime",
-                           "version":  "Auralis v1.34",
+                           "version":  "Auralis v1.35",
                            "url":  "auralis-runtime-windows-x64.zip",
-                           "size":  33665568,
-                           "sha256":  "eb52627bffcf0403dfd699bc62f6839cc5ca2efefc263d151cc003f8d3093ab8",
+                           "size":  33666400,
+                           "sha256":  "9b6b22a9e74ad01f87e2faa5c02dbe1fd6705c3c354a0f6d70b2f015d8d32d24",
                            "format":  "zip"
                        },
                        {
                            "id":  "controller-packs",
-                           "version":  "Auralis v1.34",
+                           "version":  "Auralis v1.35",
                            "url":  "auralis-controller-packs.zip",
                            "size":  25094,
-                           "sha256":  "ae073c10eca8093e06350a7348830a537fd3d7e52275b6197ec5ab6877d44172",
+                           "sha256":  "2895e211a2a9173b07c8413f028670897b6c6ba9db2bd0658cc4fb77b0124f9d",
                            "format":  "zip"
                        },
                        {
@@ -36,7 +35,7 @@
                            "version":  "1.18.2",
                            "url":  "Auralis Launcher.exe",
                            "size":  131072,
-                           "sha256":  "46b167ad515a9d8a2996e0a4952131115428f6cbee84433dfb2a7f42faa37139",
+                           "sha256":  "be47c079db440e3c7ec1c7edced7756027996c33a9dfb9207686c6efab73dcdb",
                            "format":  "file"
                        }
                    ]

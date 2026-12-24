@@ -1,33 +1,33 @@
 {
     "schemaVersion":  2,
-    "releaseVersion":  "1.2.17",
-    "publishedAt":  "2026-12-24T09:14:22.7064137Z",
+    "releaseVersion":  "1.2.18",
+    "publishedAt":  "2026-12-24T09:38:59.3239901Z",
     "changelog":  [
-                      "本地 Codex 支持 GPT-6.3-Astra"
+                      "修复本地 Codex 可能沿用旧版本，导致 GPT-6.3-Astra 调用失败的问题"
                   ],
     "components":  [
                        {
                            "id":  "html",
-                           "version":  "1.2.17",
+                           "version":  "1.2.18",
                            "url":  "AuralisDrama.html",
-                           "size":  6830,
-                           "sha256":  "90fc93df514a349294843c0bf362a8c4ca0fd189d47022eb445590e3d5d77db5",
+                           "size":  6882,
+                           "sha256":  "0de0f5672a80fec6f0c2626bab968edc23591ad66e7537cfbba711cc3f3bcac8",
                            "format":  "file"
                        },
                        {
                            "id":  "runtime",
-                           "version":  "1.2.17",
+                           "version":  "1.2.18",
                            "url":  "auralis-drama-runtime-windows-x64.zip",
-                           "size":  34519857,
-                           "sha256":  "6d427d2d91eefef802aca96bbd10dc9836034381a06681d88f17f924e48776ab",
+                           "size":  34520788,
+                           "sha256":  "4d89ecf2ebeccc98af5bb1e4852c0c7bf20a4fd1263f40e0968bec626b346985",
                            "format":  "zip"
                        },
                        {
                            "id":  "controller-packs",
-                           "version":  "1.2.17",
+                           "version":  "1.2.18",
                            "url":  "auralis-drama-controller-packs.zip",
                            "size":  25094,
-                           "sha256":  "ae073c10eca8093e06350a7348830a537fd3d7e52275b6197ec5ab6877d44172",
+                           "sha256":  "2895e211a2a9173b07c8413f028670897b6c6ba9db2bd0658cc4fb77b0124f9d",
                            "format":  "zip"
                        }
                    ]
